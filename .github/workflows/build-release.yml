@@ -2,6 +2,8 @@ name: Build and Release Syncarr
 
 on:
   push:
+    branches:
+      - main
     tags:
       - 'v*'
 
