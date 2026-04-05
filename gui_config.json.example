@@ -1,5 +1,8 @@
 {
-    "port": 8000,
-    "auth_users": {"admin": "admin"},
-    "secret_key": "syncarr_secret_key_change_me"
+    "port": 8080,
+    "auth_users": {
+        "admin": "admin"
+    },
+    "secret_key": "generate_a_random_secret_key_here",
+    "auth_enabled": true
 }

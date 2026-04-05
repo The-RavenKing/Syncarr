@@ -19,16 +19,16 @@ $PythonMinVersion = [version]"3.8.0"
 
 Clear-Host
 Write-Host ""
-Write-Host "  ╔═══════════════════════════════════════════════════════════╗" -ForegroundColor Cyan
-Write-Host "  ║                                                           ║" -ForegroundColor Cyan
-Write-Host "  ║             SYNCARR INSTALLER                             ║" -ForegroundColor Cyan
-Write-Host "  ║                                                           ║" -ForegroundColor Cyan
-Write-Host "  ║   Automated setup for Syncarr Web GUI                     ║" -ForegroundColor Cyan
-Write-Host "  ║   • Installs Python (if needed)                           ║" -ForegroundColor Cyan
-Write-Host "  ║   • Installs dependencies                                 ║" -ForegroundColor Cyan
-Write-Host "  ║   • Sets up Windows service                               ║" -ForegroundColor Cyan
-Write-Host "  ║                                                           ║" -ForegroundColor Cyan
-Write-Host "  ╚═══════════════════════════════════════════════════════════╝" -ForegroundColor Cyan
+Write-Host "  +===========================================================+" -ForegroundColor Cyan
+Write-Host "  |                                                           |" -ForegroundColor Cyan
+Write-Host "  |             SYNCARR INSTALLER                             |" -ForegroundColor Cyan
+Write-Host "  |                                                           |" -ForegroundColor Cyan
+Write-Host "  |   Automated setup for Syncarr Web GUI                     |" -ForegroundColor Cyan
+Write-Host "  |   - Installs Python (if needed)                           |" -ForegroundColor Cyan
+Write-Host "  |   - Installs dependencies                                 |" -ForegroundColor Cyan
+Write-Host "  |   - Sets up Windows service                               |" -ForegroundColor Cyan
+Write-Host "  |                                                           |" -ForegroundColor Cyan
+Write-Host "  +===========================================================+" -ForegroundColor Cyan
 Write-Host ""
 
 # Check for Administrator privileges
@@ -98,7 +98,9 @@ else {
         Start-Process -FilePath $pythonInstallerPath -ArgumentList $installArgs -Wait -NoNewWindow
         
         # Refresh environment variables
-        $env:Path = [System.Environment]::GetEnvironmentVariable("Path", "Machine") + ";" + [System.Environment]::GetEnvironmentVariable("Path", "User")
+        $machinePath = [System.Environment]::GetEnvironmentVariable("Path", "Machine")
+        $userPath = [System.Environment]::GetEnvironmentVariable("Path", "User")
+        $env:Path = "$machinePath;$userPath"
         
         # Find the newly installed Python
         Start-Sleep -Seconds 2
@@ -197,6 +199,7 @@ else {
 Write-Step "4/4" "Installing Syncarr Windows service..."
 
 # Check if service already exists
+$installService = $true
 $existingService = Get-Service -Name $ServiceName -ErrorAction SilentlyContinue
 if ($existingService) {
     Write-Warn "Service '$ServiceName' already exists (Status: $($existingService.Status))"
@@ -214,63 +217,63 @@ if ($existingService) {
     }
     else {
         Write-Info "Keeping existing service"
-        goto SkipServiceInstall
+        $installService = $false
     }
 }
 
-try {
-    # Install service
-    Write-Info "Creating Windows service..."
-    & $nssmExe install $ServiceName $pythonPath 2>&1 | Out-Null
-    
-    # Configure service
-    & $nssmExe set $ServiceName AppParameters "web_app.py" 2>&1 | Out-Null
-    & $nssmExe set $ServiceName AppDirectory $ScriptDir 2>&1 | Out-Null
-    & $nssmExe set $ServiceName DisplayName "Syncarr Web GUI" 2>&1 | Out-Null
-    & $nssmExe set $ServiceName Description "Syncarr - Media library synchronization for Radarr and Sonarr" 2>&1 | Out-Null
-    & $nssmExe set $ServiceName Start SERVICE_AUTO_START 2>&1 | Out-Null
-    
-    # Setup logging
-    $logsPath = Join-Path $ScriptDir "logs"
-    if (-not (Test-Path $logsPath)) {
-        New-Item -ItemType Directory -Path $logsPath -Force | Out-Null
+if ($installService) {
+    try {
+        # Install service
+        Write-Info "Creating Windows service..."
+        & $nssmExe install $ServiceName $pythonPath 2>&1 | Out-Null
+        
+        # Configure service
+        & $nssmExe set $ServiceName AppParameters "web_app.py" 2>&1 | Out-Null
+        & $nssmExe set $ServiceName AppDirectory $ScriptDir 2>&1 | Out-Null
+        & $nssmExe set $ServiceName DisplayName "Syncarr Web GUI" 2>&1 | Out-Null
+        & $nssmExe set $ServiceName Description "Syncarr - Media library synchronization for Radarr and Sonarr" 2>&1 | Out-Null
+        & $nssmExe set $ServiceName Start SERVICE_AUTO_START 2>&1 | Out-Null
+        
+        # Setup logging
+        $logsPath = Join-Path $ScriptDir "logs"
+        if (-not (Test-Path $logsPath)) {
+            New-Item -ItemType Directory -Path $logsPath -Force | Out-Null
+        }
+        & $nssmExe set $ServiceName AppStdout (Join-Path $logsPath "service_stdout.log") 2>&1 | Out-Null
+        & $nssmExe set $ServiceName AppStderr (Join-Path $logsPath "service_stderr.log") 2>&1 | Out-Null
+        & $nssmExe set $ServiceName AppRotateFiles 1 2>&1 | Out-Null
+        & $nssmExe set $ServiceName AppRotateBytes 1048576 2>&1 | Out-Null
+        
+        Write-Success "Service installed!"
+        
+        # Start the service
+        Write-Info "Starting Syncarr service..."
+        Start-Service -Name $ServiceName
+        Start-Sleep -Seconds 3
+        
+        $service = Get-Service -Name $ServiceName
+        if ($service.Status -eq 'Running') {
+            Write-Success "Service started successfully!"
+        }
+        else {
+            Write-Warn "Service status: $($service.Status) - Check logs folder for details"
+        }
     }
-    & $nssmExe set $ServiceName AppStdout (Join-Path $logsPath "service_stdout.log") 2>&1 | Out-Null
-    & $nssmExe set $ServiceName AppStderr (Join-Path $logsPath "service_stderr.log") 2>&1 | Out-Null
-    & $nssmExe set $ServiceName AppRotateFiles 1 2>&1 | Out-Null
-    & $nssmExe set $ServiceName AppRotateBytes 1048576 2>&1 | Out-Null
-    
-    Write-Success "Service installed!"
-    
-    # Start the service
-    Write-Info "Starting Syncarr service..."
-    Start-Service -Name $ServiceName
-    Start-Sleep -Seconds 3
-    
-    $service = Get-Service -Name $ServiceName
-    if ($service.Status -eq 'Running') {
-        Write-Success "Service started successfully!"
-    }
-    else {
-        Write-Warn "Service status: $($service.Status) - Check logs folder for details"
+    catch {
+        Write-Err "ERROR: Failed to install service: $_"
+        Read-Host "Press Enter to exit"
+        exit 1
     }
 }
-catch {
-    Write-Err "ERROR: Failed to install service: $_"
-    Read-Host "Press Enter to exit"
-    exit 1
-}
-
-:SkipServiceInstall
 #endregion
 
 #region Complete!
 Write-Host ""
-Write-Host "  ╔═══════════════════════════════════════════════════════════╗" -ForegroundColor Green
-Write-Host "  ║                                                           ║" -ForegroundColor Green
-Write-Host "  ║             INSTALLATION COMPLETE!                        ║" -ForegroundColor Green
-Write-Host "  ║                                                           ║" -ForegroundColor Green
-Write-Host "  ╚═══════════════════════════════════════════════════════════╝" -ForegroundColor Green
+Write-Host "  +===========================================================+" -ForegroundColor Green
+Write-Host "  |                                                           |" -ForegroundColor Green
+Write-Host "  |             INSTALLATION COMPLETE!                        |" -ForegroundColor Green
+Write-Host "  |                                                           |" -ForegroundColor Green
+Write-Host "  +===========================================================+" -ForegroundColor Green
 Write-Host ""
 
 $service = Get-Service -Name $ServiceName -ErrorAction SilentlyContinue
@@ -289,8 +292,8 @@ Write-Host ""
 Write-Warn "  Remember to change the default password in Settings!"
 Write-Host ""
 Write-Host "  Manage the service:" -ForegroundColor White
-Write-Host "    • Windows Services (services.msc) - look for 'Syncarr Web GUI'" -ForegroundColor Gray
-Write-Host "    • PowerShell: Start-Service Syncarr / Stop-Service Syncarr" -ForegroundColor Gray
+Write-Host "    - Windows Services (services.msc) - look for Syncarr Web GUI" -ForegroundColor Gray
+Write-Host "    - PowerShell: Start-Service Syncarr / Stop-Service Syncarr" -ForegroundColor Gray
 Write-Host ""
 
 # Try to open browser

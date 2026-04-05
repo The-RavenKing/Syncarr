@@ -149,8 +149,10 @@ def run_job(job):
              update_job_status(job['id'], "Error")
              return
 
+        import sys
+        python_exe = sys.executable
         process = subprocess.Popen(
-            ["python", "index.py"],
+            [python_exe, "index.py"],
             cwd=cwd,
             env=env,
             stdout=subprocess.PIPE,

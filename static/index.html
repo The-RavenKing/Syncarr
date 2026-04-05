@@ -4,521 +4,763 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Syncarr Web GUI</title>
+    <title>Syncarr | Media Instance Synchronization</title>
     <link rel="icon" type="image/png" href="/static/favicon.png">
     <link rel="apple-touch-icon" href="/static/logo.png">
     <script src="https://cdn.tailwindcss.com"></script>
     <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <!-- Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'ui-sans-serif', 'system-ui'],
+                    },
+                    colors: {
+                        primary: {
+                            50: '#f0f4ff',
+                            100: '#e1e9ff',
+                            200: '#c8d6ff',
+                            300: '#a1baff',
+                            400: '#7192ff',
+                            500: '#4462ff',
+                            600: '#2b3eff',
+                            700: '#202ee0',
+                            800: '#1d27b5',
+                            900: '#1e2890',
+                            950: '#111554',
+                        },
+                    }
+                }
+            }
+        }
+    </script>
     <style>
-        [x-cloak] {
-            display: none !important;
+        [x-cloak] { display: none !important; }
+        .glass {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
         }
-
-        .scrollbar-hide::-webkit-scrollbar {
-            display: none;
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        @keyframes pulse-soft {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
         }
-
-        .scrollbar-hide {
-            -ms-overflow-style: none;
-            scrollbar-width: none;
-        }
+        .animate-pulse-soft { animation: pulse-soft 3s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
     </style>
 </head>
 
-<body class="bg-gray-900 text-gray-100 font-sans antialiased" x-data="app()">
+<body class="bg-slate-950 text-slate-100 font-sans antialiased selection:bg-primary-500/30 selection:text-primary-200" x-data="app()" x-init="init()">
 
     <!-- Login Screen -->
-    <div x-show="!token" x-transition.opacity class="min-h-screen flex items-center justify-center">
-        <div class="bg-gray-800 p-8 rounded-lg shadow-xl w-96 border border-gray-700">
-            <div class="flex flex-col items-center mb-6">
-                <img src="/static/logo.png" alt="Syncarr Logo" class="w-20 h-20 mb-3 rounded-lg">
-                <h1 class="text-3xl font-bold text-center text-blue-500">Syncarr</h1>
+    <div x-show="!token" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100" class="min-h-screen flex items-center justify-center p-4 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-primary-900/20 via-slate-950 to-slate-950">
+        <div class="glass p-10 rounded-3xl shadow-2xl w-full max-w-md border border-slate-800/50">
+            <div class="flex flex-col items-center mb-8">
+                <div class="relative mb-4">
+                    <div class="absolute inset-0 bg-primary-500 blur-2xl opacity-20 rounded-full"></div>
+                    <img src="/static/logo.png" alt="Syncarr Logo" class="relative w-24 h-24 rounded-2xl shadow-lg border border-white/10">
+                </div>
+                <h1 class="text-4xl font-extrabold tracking-tight text-white mb-1">Syncarr</h1>
+                <p class="text-slate-400 text-sm font-medium">Media Instance Orchestrator</p>
             </div>
-            <form @submit.prevent="login">
-                <div class="mb-4">
-                    <label class="block text-gray-400 text-sm font-bold mb-1">Username</label>
+            
+            <form @submit.prevent="login" class="space-y-5">
+                <div>
+                    <label class="block text-slate-300 text-xs font-bold uppercase tracking-wider mb-2 ml-1">Username</label>
                     <input x-model="loginForm.username" type="text"
-                        class="w-full bg-gray-700 text-white border border-gray-600 rounded py-2 px-3 focus:outline-none focus:border-blue-500"
+                        class="w-full bg-slate-900/50 text-white border border-slate-700/50 rounded-xl py-3 px-4 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition duration-200 placeholder-slate-600"
                         placeholder="admin">
                 </div>
-                <div class="mb-6">
-                    <label class="block text-gray-400 text-sm font-bold mb-1">Password</label>
+                <div>
+                    <label class="block text-slate-300 text-xs font-bold uppercase tracking-wider mb-2 ml-1">Password</label>
                     <input x-model="loginForm.password" type="password"
-                        class="w-full bg-gray-700 text-white border border-gray-600 rounded py-2 px-3 focus:outline-none focus:border-blue-500"
-                        placeholder="admin">
+                        class="w-full bg-slate-900/50 text-white border border-slate-700/50 rounded-xl py-3 px-4 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500/50 transition duration-200 placeholder-slate-600"
+                        placeholder="••••••••">
                 </div>
-                <div x-show="loginError" class="mb-4 text-red-500 text-sm text-center" x-text="loginError"></div>
+                <div x-show="loginError" x-transition class="p-3 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 text-xs text-center font-medium" x-text="loginError"></div>
+                
                 <button type="submit"
-                    class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded focus:outline-none transition duration-200">
-                    Login
+                    class="w-full bg-primary-600 hover:bg-primary-500 text-white font-bold py-3 px-4 rounded-xl shadow-lg shadow-primary-900/20 focus:outline-none focus:ring-2 focus:ring-primary-500/50 transition duration-300 transform active:scale-[0.98]">
+                    Sign In
                 </button>
             </form>
+            
+            <div class="mt-8 pt-6 border-t border-slate-800/50 text-center">
+                <p class="text-slate-500 text-[10px] uppercase tracking-widest font-bold">Secure Access Only</p>
+            </div>
         </div>
     </div>
 
-    <!-- Main Dashboard -->
-    <div x-show="token" x-cloak class="min-h-screen flex flex-col">
-        <!-- Navbar -->
-        <nav class="bg-gray-800 border-b border-gray-700 shadow-lg">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div class="flex items-center justify-between h-16">
-                    <div class="flex items-center">
-                        <div class="flex items-center mr-10">
-                            <img src="/static/logo.png" alt="Syncarr" class="w-8 h-8 rounded mr-2">
-                            <span class="text-blue-500 font-bold text-2xl">Syncarr</span>
-                        </div>
-                        <div class="hidden md:block">
-                            <div class="flex items-baseline space-x-4">
-                                <button @click="currentTab = 'jobs'; fetchJobs()"
-                                    :class="{'bg-gray-900 text-white': currentTab === 'jobs', 'text-gray-300 hover:bg-gray-700 hover:text-white': currentTab !== 'jobs'}"
-                                    class="px-3 py-2 rounded-md text-sm font-medium transition">Dashboard</button>
-                                <button @click="currentTab = 'logs'"
-                                    :class="{'bg-gray-900 text-white': currentTab === 'logs', 'text-gray-300 hover:bg-gray-700 hover:text-white': currentTab !== 'logs'}"
-                                    class="px-3 py-2 rounded-md text-sm font-medium transition">Logs</button>
-                                <button @click="currentTab = 'settings'"
-                                    :class="{'bg-gray-900 text-white': currentTab === 'settings', 'text-gray-300 hover:bg-gray-700 hover:text-white': currentTab !== 'settings'}"
-                                    class="px-3 py-2 rounded-md text-sm font-medium transition">Settings</button>
-                            </div>
-                        </div>
-                    </div>
+    <!-- Main App Layout -->
+    <div x-show="token" x-cloak class="min-h-screen flex bg-slate-950 overflow-hidden">
+        
+        <!-- Sidebar Navigation -->
+        <aside class="w-64 flex-shrink-0 bg-slate-900/50 border-r border-slate-800/50 hidden lg:flex flex-col z-40">
+            <div class="p-6">
+                <div class="flex items-center space-x-3">
+                    <img src="/static/logo.png" alt="Syncarr" class="w-10 h-10 rounded-xl shadow-sm">
                     <div>
-                        <button @click="logout" class="text-gray-400 hover:text-white text-sm">Logout</button>
+                        <span class="text-white font-bold text-xl block leading-tight">Syncarr</span>
+                        <span class="text-[10px] text-primary-400 font-bold uppercase tracking-widest">Dashboard</span>
                     </div>
                 </div>
             </div>
-        </nav>
 
-        <!-- Content -->
-        <main class="flex-1 p-6 max-w-7xl w-full mx-auto">
+            <nav class="flex-1 px-4 py-4 space-y-1">
+                <button @click="currentTab = 'jobs'; fetchJobs()"
+                    :class="{'bg-primary-600/10 text-primary-400 border-primary-600/20': currentTab === 'jobs', 'text-slate-400 hover:bg-slate-800/50 hover:text-white border-transparent': currentTab !== 'jobs'}"
+                    class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-semibold border transition duration-200">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+                    </svg>
+                    <span>Dashboard</span>
+                </button>
 
-            <!-- Jobs Tab -->
-            <div x-show="currentTab === 'jobs'" x-transition:enter="transition ease-out duration-200"
-                x-transition:enter-start="opacity-0 transform scale-95"
-                x-transition:enter-end="opacity-100 transform scale-100">
-                <div class="flex justify-between items-center mb-6">
-                    <h2 class="text-2xl font-bold text-white">Sync Jobs</h2>
-                    <button @click="openJobModal()"
-                        class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded shadow transition duration-200">
-                        + New Job
+                <button @click="currentTab = 'logs'"
+                    :class="{'bg-primary-600/10 text-primary-400 border-primary-600/20': currentTab === 'logs', 'text-slate-400 hover:bg-slate-800/50 hover:text-white border-transparent': currentTab !== 'logs'}"
+                    class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-semibold border transition duration-200">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                    <span>System Logs</span>
+                </button>
+
+                <button @click="currentTab = 'settings'"
+                    :class="{'bg-primary-600/10 text-primary-400 border-primary-600/20': currentTab === 'settings', 'text-slate-400 hover:bg-slate-800/50 hover:text-white border-transparent': currentTab !== 'settings'}"
+                    class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-semibold border transition duration-200">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                    <span>Settings</span>
+                </button>
+            </nav>
+
+            <div class="p-4 mt-auto">
+                <!-- Buy Me A Coffee Sidebar -->
+                <a href="https://buymeacoffee.com/Nat20labs" target="_blank" class="flex items-center justify-center space-x-2 p-3 mb-4 bg-[#FFDD00] hover:bg-[#FFDD00]/90 text-black rounded-xl text-[10px] font-black uppercase tracking-widest transition duration-300 transform hover:scale-[1.02] shadow-lg shadow-yellow-900/10">
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor"><path d="M20.216 6.415l-.132-.666c-.209-1.04-1.209-1.749-2.249-1.54l-.24.049c-.053-.21-.105-.44-.158-.666-.283-1.212-1.498-1.966-2.712-1.68l-7.97 1.83c-1.213.28-1.966 1.499-1.68 2.712.21.905.105 1.13.435 1.107l-2.072 2.651c-.694.887-.511 2.162.408 2.825l.406.295c.348.252.686.435 1.05.589l-.337 1.458c-.147.633.254 1.265.887 1.411l5.523 1.28c.633.147 1.265-.254 1.411-.887l.362-1.564c.263.023.518.033.766.033a12.871 12.871 0 002.042-.166c2.459-.4 4.13-2.615 3.73-5.056zm-7.1 9.514l-5.32-1.233.728-3.143 5.32 1.233-.728 3.143zm3.726-5.068a.95.95 0 01-.645.748c-1.745.545-3.148.243-3.692-.121a.952.952 0 01-.397-.732l.271-1.168 1.956.453-.224.966a.18.18 0 00.124.215l.44.102a.18.18 0 00.215-.124l.224-.966 1.111.258-.224.966a.18.18 0 00.124.215l.44.102a.18.18 0 00.215-.124l.224-.966 1.055.244c.045.011.082.048.093.093l.124.616zM18.861 9.387c-.021.108-.124.18-.231.16l-.44-.102a.181.181 0 01-.16-.231l.44-.102c.108-.021.231.124.16.231l.231.045z"/></svg>
+                    <span>Buy me a coffee</span>
+                </a>
+
+                <div class="bg-slate-800/40 p-4 rounded-2xl border border-slate-700/30">
+                    <p class="text-xs text-slate-500 font-bold uppercase tracking-wider mb-2">Authenticated As</p>
+                    <div class="flex items-center space-x-3 mb-4">
+                        <div class="h-8 w-8 rounded-full bg-primary-600 flex items-center justify-center font-bold text-xs">A</div>
+                        <span class="text-sm font-semibold text-white truncate" x-text="loginForm.username || 'Admin'"></span>
+                    </div>
+                    <button @click="logout" class="w-full flex items-center justify-center space-x-2 px-4 py-2 bg-slate-800 hover:bg-red-500/10 hover:text-red-400 text-slate-400 rounded-xl text-xs font-bold transition duration-200 border border-slate-700/50 hover:border-red-500/20">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                        </svg>
+                        <span>Logout</span>
                     </button>
                 </div>
+            </div>
+        </aside>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    <template x-for="job in jobs" :key="job.id">
-                        <div class="bg-gray-800 rounded-lg shadow-md overflow-hidden border border-gray-700 relative group flex flex-col"
-                            :class="{
-                                'border-l-4 border-l-orange-500': job.type === 'radarr',
-                                'border-l-4 border-l-blue-500': job.type === 'sonarr',
-                                'border-l-4 border-l-green-500': job.type === 'lidarr'
-                            }">
-                            <div
-                                class="bg-gray-700 px-4 py-3 border-b border-gray-600 flex justify-between items-center">
-                                <h3 class="text-lg font-semibold text-white truncate" x-text="job.name"></h3>
-                                <div class="flex space-x-2">
-                                    <button @click="openJobModal(job)" class="text-gray-400 hover:text-white">
-                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20"
-                                            fill="currentColor">
-                                            <path
-                                                d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z" />
-                                        </svg>
-                                    </button>
-                                    <button @click="deleteJob(job.id)" class="text-red-400 hover:text-red-200">
-                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20"
-                                            fill="currentColor">
-                                            <path fill-rule="evenodd"
-                                                d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 000-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z"
-                                                clip-rule="evenodd" />
-                                        </svg>
-                                    </button>
+        <!-- Main Content Area -->
+        <main class="flex-1 flex flex-col min-w-0 overflow-hidden relative">
+            <!-- Header (Mobile/Generic) -->
+            <header class="bg-slate-900/50 border-b border-slate-800/50 h-16 flex items-center justify-between px-6 lg:px-10 sticky top-0 z-30">
+                <div class="lg:hidden flex items-center space-x-3">
+                    <img src="/static/logo.png" alt="Syncarr" class="w-8 h-8 rounded-lg">
+                    <span class="text-white font-bold text-lg">Syncarr</span>
+                </div>
+                
+                <div class="hidden lg:block">
+                    <h2 class="text-slate-100 font-bold text-lg capitalize" x-text="currentTab"></h2>
+                </div>
+
+                <div class="flex items-center space-x-4">
+                    <div class="flex items-center text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full bg-green-500/10 text-green-400 border border-green-500/20">
+                        <span class="h-2 w-2 rounded-full bg-green-400 mr-2 animate-pulse"></span>
+                        Service Online
+                    </div>
+                </div>
+            </header>
+
+            <!-- Scrollable Content -->
+            <div class="flex-1 overflow-y-auto p-6 lg:p-10 scroll-smooth">
+                
+                <!-- Dashboard / Jobs Tab -->
+                <div x-show="currentTab === 'jobs'" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 translate-y-4" x-transition:enter-end="opacity-100 translate-y-0">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+                        <div>
+                            <h1 class="text-3xl font-extrabold text-white tracking-tight">Sync Jobs</h1>
+                            <p class="text-slate-400 mt-1">Manage and monitor your instance synchronization tasks.</p>
+                        </div>
+                        <button @click="openJobModal()"
+                            class="inline-flex items-center justify-center space-x-2 bg-primary-600 hover:bg-primary-500 text-white font-bold py-2.5 px-6 rounded-xl shadow-lg shadow-primary-900/20 transition duration-300 transform active:scale-95 group">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 transform group-hover:rotate-90 transition duration-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                            </svg>
+                            <span>Create New Job</span>
+                        </button>
+                    </div>
+
+                    <!-- Job Stats Grid -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+                        <div class="glass p-6 rounded-3xl border border-slate-700/30">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-slate-400 text-xs font-bold uppercase tracking-wider">Total Jobs</span>
+                                <div class="p-2 bg-blue-500/10 text-blue-400 rounded-lg">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                                    </svg>
                                 </div>
                             </div>
-                            <div class="p-4 flex-1">
-                                <div class="flex justify-between mb-2">
-                                    <span class="text-gray-400 text-sm">Type:</span>
-                                    <span class="px-2 py-0.5 text-xs font-bold rounded uppercase" :class="{
-                                            'bg-orange-900 text-orange-200': job.type === 'radarr',
-                                            'bg-blue-900 text-blue-200': job.type === 'sonarr',
-                                            'bg-green-900 text-green-200': job.type === 'lidarr'
-                                        }" x-text="job.type"></span>
+                            <div class="text-3xl font-extrabold text-white" x-text="jobs.length">0</div>
+                        </div>
+                        <div class="glass p-6 rounded-3xl border border-slate-700/30">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-slate-400 text-xs font-bold uppercase tracking-wider">Active Syncs</span>
+                                <div class="p-2 bg-green-500/10 text-green-400 rounded-lg">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                                    </svg>
                                 </div>
-                                <div class="flex justify-between mb-2">
-                                    <span class="text-gray-400 text-sm">Interval:</span>
-                                    <span class="text-white text-sm" x-text="job.interval_minutes + ' min'"></span>
+                            </div>
+                            <div class="text-3xl font-extrabold text-white" x-text="jobs.filter(j => j.status === 'Running').length">0</div>
+                        </div>
+                        <div class="glass p-6 rounded-3xl border border-slate-700/30">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-slate-400 text-xs font-bold uppercase tracking-wider">System Health</span>
+                                <div class="p-2 bg-indigo-500/10 text-indigo-400 rounded-lg">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                                    </svg>
                                 </div>
-                                <div class="flex justify-between mb-2">
-                                    <span class="text-gray-400 text-sm">Last Run:</span>
-                                    <span class="text-gray-300 text-sm" x-text="job.last_run || 'Never'"></span>
+                            </div>
+                            <div class="text-xl font-extrabold text-white">Nominal</div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                        <template x-for="job in jobs" :key="job.id">
+                            <div class="glass group rounded-3xl overflow-hidden border border-slate-700/30 flex flex-col transition duration-300 hover:border-slate-500/30 hover:shadow-2xl hover:shadow-primary-900/10 relative">
+                                <!-- Colored Accent -->
+                                <div class="absolute top-0 left-0 right-0 h-1" 
+                                    :class="{
+                                        'bg-orange-500': job.type === 'radarr',
+                                        'bg-blue-500': job.type === 'sonarr',
+                                        'bg-green-500': job.type === 'lidarr'
+                                    }"></div>
+
+                                <div class="px-6 py-5 border-b border-slate-700/30 flex justify-between items-center bg-slate-800/20">
+                                    <div class="min-w-0">
+                                        <h3 class="text-lg font-bold text-white truncate group-hover:text-primary-400 transition" x-text="job.name"></h3>
+                                        <div class="flex items-center mt-0.5">
+                                            <span class="text-[10px] font-black uppercase tracking-[0.2em]"
+                                                :class="{
+                                                    'text-orange-500': job.type === 'radarr',
+                                                    'text-blue-500': job.type === 'sonarr',
+                                                    'text-green-500': job.type === 'lidarr'
+                                                }" x-text="job.type"></span>
+                                        </div>
+                                    </div>
+                                    <div class="flex space-x-1">
+                                        <button @click="openJobModal(job)" class="p-2 text-slate-400 hover:text-white hover:bg-slate-700/50 rounded-lg transition">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                            </svg>
+                                        </button>
+                                        <button @click="deleteJob(job.id)" class="p-2 text-slate-400 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                            </svg>
+                                        </button>
+                                    </div>
                                 </div>
-                                <div class="flex justify-between items-center mt-4">
-                                    <div class="flex flex-col">
-                                        <span class="px-2 py-1 text-xs rounded-full" :class="{
-                                                'bg-green-900 text-green-200': job.status === 'Idle', 
-                                                'bg-blue-900 text-blue-200': job.status === 'Running',
-                                                'bg-red-900 text-red-200': job.status === 'Error'
-                                            }">
-                                            <span
-                                                x-text="job.status === 'Running' && job.progress ? `Running (${job.progress.percent}%)` : job.status"></span>
-                                        </span>
-                                        <!-- Progress bar when running -->
-                                        <template x-if="job.status === 'Running' && job.progress">
-                                            <div class="mt-2">
-                                                <div class="w-32 bg-gray-700 rounded-full h-1.5">
-                                                    <div class="bg-blue-500 h-1.5 rounded-full transition-all duration-300"
-                                                        :style="`width: ${job.progress.percent}%`"></div>
+                                
+                                <div class="p-6 flex-1 flex flex-col">
+                                    <div class="space-y-4 flex-1">
+                                        <div class="flex items-center justify-between">
+                                            <span class="text-slate-500 text-xs font-semibold uppercase tracking-wider">Sync Interval</span>
+                                            <span class="text-slate-200 text-sm font-bold flex items-center">
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3 mr-1.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                                </svg>
+                                                <span x-text="job.interval_minutes + 'm'"></span>
+                                            </span>
+                                        </div>
+                                        <div class="flex items-center justify-between">
+                                            <span class="text-slate-500 text-xs font-semibold uppercase tracking-wider">Last Sync</span>
+                                            <span class="text-slate-400 text-[11px] font-medium italic" x-text="job.last_run || 'Never synchronized'"></span>
+                                        </div>
+
+                                        <!-- Status Indicator -->
+                                        <div class="pt-2">
+                                            <div class="flex items-center justify-between mb-2">
+                                                <span class="text-slate-500 text-xs font-semibold uppercase tracking-wider">Current Status</span>
+                                                <div class="px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border"
+                                                    :class="{
+                                                        'bg-green-500/10 text-green-400 border-green-500/20': job.status === 'Idle', 
+                                                        'bg-blue-500/10 text-blue-400 border-blue-500/20 animate-pulse-soft': job.status === 'Running',
+                                                        'bg-red-500/10 text-red-400 border-red-500/20': job.status === 'Error'
+                                                    }">
+                                                    <span x-text="job.status === 'Running' && job.progress ? `Syncing (${job.progress.percent}%)` : job.status"></span>
                                                 </div>
-                                                <span class="text-xs text-gray-400" x-text="job.progress.phase"></span>
                                             </div>
-                                        </template>
+                                            
+                                            <!-- Progress bar when running -->
+                                            <template x-if="job.status === 'Running' && job.progress">
+                                                <div class="mt-3 space-y-2">
+                                                    <div class="w-full bg-slate-800 rounded-full h-1.5 overflow-hidden">
+                                                        <div class="bg-primary-500 h-1.5 rounded-full transition-all duration-700 ease-in-out"
+                                                            :style="`width: ${job.progress.percent}%`"></div>
+                                                    </div>
+                                                    <div class="flex justify-between items-center">
+                                                        <span class="text-[10px] text-primary-400 font-bold uppercase tracking-tight truncate max-w-[70%]" x-text="job.progress.phase"></span>
+                                                        <span class="text-[10px] text-slate-500 font-bold" x-text="job.progress.percent + '%'"></span>
+                                                    </div>
+                                                </div>
+                                            </template>
+                                        </div>
                                     </div>
-                                    <div class="space-x-2">
-                                        <button @click="runJob(job.id)"
-                                            class="text-xs text-green-400 hover:text-green-300 underline">Run
-                                            Now</button>
+
+                                    <div class="mt-8 flex items-center justify-between gap-3">
                                         <button @click="viewJobLogs(job.id)"
-                                            class="text-xs text-blue-400 hover:text-blue-300 underline">View
-                                            Logs</button>
+                                            class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white font-bold py-2 rounded-xl text-xs transition border border-slate-700/50">
+                                            View Logs
+                                        </button>
+                                        <button @click="runJob(job.id)" :disabled="job.status === 'Running'"
+                                            class="flex-1 bg-primary-600 hover:bg-primary-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold py-2 rounded-xl text-xs shadow-lg shadow-primary-900/10 transition">
+                                            Run Now
+                                        </button>
                                     </div>
                                 </div>
                             </div>
-                        </div>
-                    </template>
-                </div>
-            </div>
-
-            <!-- Settings Tab -->
-            <div x-show="currentTab === 'settings'" x-transition:enter="transition ease-out duration-200"
-                x-transition:enter-start="opacity-0 transform scale-95"
-                x-transition:enter-end="opacity-100 transform scale-100">
-                <h2 class="text-xl font-bold text-white mb-4">Settings</h2>
-
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div class="bg-gray-800 rounded-lg shadow-md p-4 border border-gray-700">
-                        <h3 class="text-base font-semibold mb-3 text-gray-300">Authentication</h3>
-                        <div class="mb-3">
-                            <label class="block text-gray-400 text-xs font-bold mb-1">New Username</label>
-                            <input x-model="settingsForm.username" type="text"
-                                class="w-full bg-gray-900 text-white border border-gray-600 rounded py-1.5 px-2 text-sm focus:outline-none focus:border-blue-500">
-                        </div>
-                        <div class="mb-3">
-                            <label class="block text-gray-400 text-xs font-bold mb-1">New Password</label>
-                            <input x-model="settingsForm.password" type="password"
-                                class="w-full bg-gray-900 text-white border border-gray-600 rounded py-1.5 px-2 text-sm focus:outline-none focus:border-blue-500">
-                        </div>
-                        <button @click="updateSettings"
-                            class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-1.5 px-3 rounded w-full text-sm transition duration-200">Update
-                            Credentials</button>
-                    </div>
-
-                    <div class="bg-gray-800 rounded-lg shadow-md p-4 border border-gray-700">
-                        <h3 class="text-base font-semibold mb-3 text-gray-300">Network</h3>
-                        <div class="mb-3">
-                            <label class="block text-gray-400 text-xs font-bold mb-1">Web GUI Port</label>
-                            <input x-model="portForm.port" type="number"
-                                class="w-full bg-gray-900 text-white border border-gray-600 rounded py-1.5 px-2 text-sm focus:outline-none focus:border-blue-500">
-                        </div>
-                        <button @click="updatePort"
-                            class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-1.5 px-3 rounded w-full text-sm transition duration-200">Update
-                            Port</button>
-                        <p class="mt-2 text-xs text-gray-500">Updating port requires restart.</p>
-                    </div>
-
-                    <div class="bg-gray-800 rounded-lg shadow-md p-4 border border-gray-700">
-                        <h3 class="text-base font-semibold mb-3 text-gray-300">Updates</h3>
-                        <p class="text-gray-400 text-xs mb-3">Pull the latest changes from the source repository.</p>
-                        <button @click="updateSyncarr" :disabled="updateStatus === 'updating'"
-                            class="bg-orange-600 hover:bg-orange-700 disabled:bg-gray-600 text-white font-bold py-1.5 px-3 rounded w-full text-sm transition duration-200"
-                            x-text="updateStatus === 'updating' ? 'Updating...' : 'Update Syncarr'"></button>
-                        <p x-show="updateMessage" class="mt-2 text-xs"
-                            :class="{'text-green-400': updateStatus === 'success', 'text-red-400': updateStatus === 'error', 'text-yellow-400': updateStatus === 'partial'}"
-                            x-text="updateMessage"></p>
-                    </div>
-
-                    <div class="bg-gray-800 rounded-lg shadow-md p-4 border border-gray-700">
-                        <h3 class="text-base font-semibold mb-3 text-gray-300">System</h3>
-                        <div class="space-y-3">
-                            <button @click="restartService"
-                                class="bg-yellow-600 hover:bg-yellow-700 text-white font-bold py-1.5 px-3 rounded w-full text-sm transition duration-200">
-                                Restart Service
-                            </button>
-                            <button @click="shutdownService"
-                                class="bg-red-600 hover:bg-red-700 text-white font-bold py-1.5 px-3 rounded w-full text-sm transition duration-200">
-                                Shutdown Service
+                        </template>
+                        
+                        <!-- Empty State -->
+                        <div x-show="jobs.length === 0" class="col-span-full py-20 flex flex-col items-center justify-center glass rounded-3xl border-dashed border-2 border-slate-700/50">
+                            <div class="p-6 bg-slate-800/50 rounded-full mb-6 text-slate-600">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
+                                </svg>
+                            </div>
+                            <h3 class="text-xl font-bold text-slate-300">No jobs configured</h3>
+                            <p class="text-slate-500 mt-2 max-w-sm text-center">Get started by creating your first synchronization job to link your media instances.</p>
+                            <button @click="openJobModal()" class="mt-8 bg-slate-800 hover:bg-slate-700 text-white font-bold py-3 px-8 rounded-2xl transition border border-slate-700">
+                                + Create Your First Job
                             </button>
                         </div>
                     </div>
                 </div>
-                <div x-show="settingsStatus" class="mt-3 p-3 rounded text-center text-sm"
-                    :class="{'bg-green-900 text-green-200': settingsSuccess, 'bg-red-900 text-red-200': !settingsSuccess}"
-                    x-text="settingsStatus"></div>
-            </div>
 
-            <!-- Logs Tab -->
-            <div x-show="currentTab === 'logs'" class="flex flex-col"
-                x-transition:enter="transition ease-out duration-200"
-                x-transition:enter-start="opacity-0 transform scale-95"
-                x-transition:enter-end="opacity-100 transform scale-100">
-                <div class="flex justify-between items-center mb-4">
-                    <h2 class="text-xl font-bold text-white">Job Logs</h2>
-                    <div class="space-x-2">
-                        <button @click="fetchJobLogs()"
-                            class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-1.5 px-3 text-sm rounded shadow transition duration-200">Refresh</button>
-                        <button @click="clearLogs"
-                            class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-1.5 px-3 text-sm rounded shadow transition duration-200">Clear
-                            View</button>
+                <!-- Settings Tab -->
+                <div x-show="currentTab === 'settings'" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 translate-y-4" x-transition:enter-end="opacity-100 translate-y-0">
+                    <div class="mb-8">
+                        <h1 class="text-3xl font-extrabold text-white tracking-tight">System Settings</h1>
+                        <p class="text-slate-400 mt-1">Configure security, networking, and service updates.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 xl:grid-cols-2 gap-8">
+                        <!-- Security -->
+                        <section class="glass p-8 rounded-3xl border border-slate-700/30">
+                            <div class="flex items-center space-x-3 mb-6">
+                                <div class="p-2 bg-red-500/10 text-red-400 rounded-xl">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2-2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                                    </svg>
+                                </div>
+                                <h2 class="text-xl font-bold text-white">Authentication</h2>
+                            </div>
+                            
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-slate-500 text-[10px] font-black uppercase tracking-widest mb-2 ml-1">New Username</label>
+                                    <input x-model="settingsForm.username" type="text"
+                                        class="w-full bg-slate-900/50 text-white border border-slate-700/50 rounded-xl py-2.5 px-4 focus:outline-none focus:border-primary-500/50 transition">
+                                </div>
+                                <div>
+                                    <label class="block text-slate-500 text-[10px] font-black uppercase tracking-widest mb-2 ml-1">New Password</label>
+                                    <input x-model="settingsForm.password" type="password"
+                                        class="w-full bg-slate-900/50 text-white border border-slate-700/50 rounded-xl py-2.5 px-4 focus:outline-none focus:border-primary-500/50 transition"
+                                        placeholder="••••••••">
+                                </div>
+                            </div>
+                            <button @click="updateSettings"
+                                class="mt-6 w-full bg-primary-600 hover:bg-primary-500 text-white font-bold py-3 px-4 rounded-xl shadow-lg transition duration-200">
+                                Update Access Credentials
+                            </button>
+                        </section>
+
+                        <!-- Networking -->
+                        <section class="glass p-8 rounded-3xl border border-slate-700/30">
+                            <div class="flex items-center space-x-3 mb-6">
+                                <div class="p-2 bg-blue-500/10 text-blue-400 rounded-xl">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.636 18.364a9 9 0 010-12.728m12.728 0a9 9 0 010 12.728m-9.9-2.829a5 5 0 010-7.07m7.072 0a5 5 0 010 7.07M13 12a1 1 0 11-2 0 1 1 0 012 0z" />
+                                    </svg>
+                                </div>
+                                <h2 class="text-xl font-bold text-white">Network</h2>
+                            </div>
+                            
+                            <div class="mb-6">
+                                <label class="block text-slate-500 text-[10px] font-black uppercase tracking-widest mb-2 ml-1">Web GUI Port</label>
+                                <input x-model="portForm.port" type="number"
+                                    class="w-full bg-slate-900/50 text-white border border-slate-700/50 rounded-xl py-2.5 px-4 focus:outline-none focus:border-primary-500/50 transition">
+                                <p class="mt-2 text-[11px] text-slate-500 italic">Changing the port will require a service restart to take effect.</p>
+                            </div>
+                            <button @click="updatePort"
+                                class="w-full bg-slate-800 hover:bg-slate-700 text-white font-bold py-3 px-4 rounded-xl border border-slate-700 transition duration-200">
+                                Save Network Configuration
+                            </button>
+                        </section>
+
+                        <!-- Maintenance & Updates -->
+                        <section class="glass p-8 rounded-3xl border border-slate-700/30">
+                            <div class="flex items-center space-x-3 mb-6">
+                                <div class="p-2 bg-orange-500/10 text-orange-400 rounded-xl">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                                    </svg>
+                                </div>
+                                <h2 class="text-xl font-bold text-white">Maintenance</h2>
+                            </div>
+                            
+                            <div class="bg-slate-900/50 p-6 rounded-2xl border border-slate-800/50 mb-6">
+                                <h3 class="text-sm font-bold text-white mb-2">Check for Updates</h3>
+                                <p class="text-xs text-slate-400 mb-4">Pull latest synchronization logic and security patches from the master branch.</p>
+                                <button @click="updateSyncarr" :disabled="updateStatus === 'updating'"
+                                    class="w-full bg-orange-600 hover:bg-orange-500 disabled:bg-slate-800 text-white font-bold py-2.5 px-4 rounded-xl text-sm transition"
+                                    x-text="updateStatus === 'updating' ? 'Processing Update...' : 'Update Syncarr Application'"></button>
+                                
+                                <div x-show="updateMessage" x-transition class="mt-4 p-3 rounded-xl text-xs font-medium"
+                                    :class="{
+                                        'bg-green-500/10 text-green-400 border border-green-500/20': updateStatus === 'success', 
+                                        'bg-red-500/10 text-red-400 border border-red-500/20': updateStatus === 'error', 
+                                        'bg-yellow-500/10 text-yellow-400 border border-yellow-500/20': updateStatus === 'partial',
+                                        'bg-blue-500/10 text-blue-400 border border-blue-500/20': updateStatus === 'updating'
+                                    }" 
+                                    x-text="updateMessage"></div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-4">
+                                <button @click="restartService"
+                                    class="bg-yellow-600/10 hover:bg-yellow-600/20 text-yellow-400 font-bold py-3 px-4 rounded-xl text-xs transition border border-yellow-600/20">
+                                    Restart Service
+                                </button>
+                                <button @click="shutdownService"
+                                    class="bg-red-600/10 hover:bg-red-600/20 text-red-400 font-bold py-3 px-4 rounded-xl text-xs transition border border-red-600/20">
+                                    Shutdown Service
+                                </button>
+                            </div>
+                        </section>
+
+                        <!-- System Status Info -->
+                        <section class="glass p-8 rounded-3xl border border-slate-700/30 flex flex-col">
+                            <div class="flex items-center space-x-3 mb-6">
+                                <div class="p-2 bg-primary-500/10 text-primary-400 rounded-xl">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                </div>
+                                <h2 class="text-xl font-bold text-white">About</h2>
+                            </div>
+                            
+                            <div class="space-y-4 flex-1">
+                                <div class="flex justify-between items-center border-b border-slate-800/50 pb-3">
+                                    <span class="text-slate-500 text-xs font-bold uppercase tracking-wider">Version</span>
+                                    <span class="text-white text-sm font-bold">2.4.0-stable</span>
+                                </div>
+                                <div class="flex justify-between items-center border-b border-slate-800/50 pb-3">
+                                    <span class="text-slate-500 text-xs font-bold uppercase tracking-wider">Platform</span>
+                                    <span class="text-white text-sm font-bold">Linux / Docker</span>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-slate-500 text-xs font-bold uppercase tracking-wider">Interface</span>
+                                    <span class="text-primary-400 text-sm font-bold">NextGen V2</span>
+                                </div>
+                            </div>
+
+                            <div x-show="settingsStatus" x-transition class="mt-auto p-4 rounded-2xl text-center text-xs font-bold border"
+                                :class="{'bg-green-500/10 text-green-400 border-green-500/20': settingsSuccess, 'bg-red-500/10 text-red-400 border-red-500/20': !settingsSuccess}"
+                                x-text="settingsStatus"></div>
+                        </section>
                     </div>
                 </div>
-                <div class="bg-black rounded-lg border border-gray-700 p-3 font-mono text-xs text-green-400 overflow-auto shadow-inner"
-                    style="height: 350px; max-height: 50vh;" id="log-container">
-                    <div x-show="!selectedJobLogId" class="text-gray-500 italic">Select a job from the Dashboard to view
-                        its logs.</div>
-                    <template x-for="log in logs" :key="log.id">
-                        <div class="whitespace-pre-wrap break-all border-l-2 border-transparent hover:border-gray-600 pl-1"
-                            x-text="log.text"></div>
-                    </template>
+
+                <!-- Logs Tab -->
+                <div x-show="currentTab === 'logs'" class="flex flex-col h-full max-h-[calc(100vh-160px)]" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 translate-y-4" x-transition:enter-end="opacity-100 translate-y-0">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+                        <div>
+                            <h1 class="text-3xl font-extrabold text-white tracking-tight">System Logs</h1>
+                            <p class="text-slate-400 mt-1" x-text="selectedJobLogId ? `Viewing real-time logs for job ID: ${selectedJobLogId}` : 'Select a job to analyze performance and errors.'"></p>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <button @click="fetchJobLogs()"
+                                class="bg-primary-600 hover:bg-primary-500 text-white font-bold py-2 px-6 rounded-xl text-xs shadow-lg transition duration-200">Refresh Data</button>
+                            <button @click="clearLogs"
+                                class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-2 px-6 rounded-xl text-xs border border-slate-700 transition duration-200">Clear Terminal</button>
+                        </div>
+                    </div>
+                    
+                    <div class="flex-1 bg-slate-950 rounded-3xl border border-slate-800 overflow-hidden flex flex-col shadow-2xl">
+                        <div class="bg-slate-900/80 px-4 py-2 border-b border-slate-800 flex items-center justify-between">
+                            <div class="flex space-x-1.5">
+                                <div class="w-3 h-3 rounded-full bg-red-500/50"></div>
+                                <div class="w-3 h-3 rounded-full bg-yellow-500/50"></div>
+                                <div class="w-3 h-3 rounded-full bg-green-500/50"></div>
+                            </div>
+                            <span class="text-[10px] text-slate-500 font-black uppercase tracking-[0.2em]">syncarr-console --v2.4</span>
+                        </div>
+                        <div class="flex-1 p-6 font-mono text-[13px] leading-relaxed overflow-y-auto scrollbar-hide text-slate-300 bg-slate-950/50" id="log-container">
+                            <div x-show="!selectedJobLogId" class="h-full flex flex-col items-center justify-center text-slate-600 italic">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 mb-4 opacity-20" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                                <span>Terminal idle. Please select a sync job from the dashboard.</span>
+                            </div>
+                            <template x-for="log in logs" :key="log.id">
+                                <div class="mb-1 flex group">
+                                    <span class="text-slate-700 mr-4 select-none opacity-50 font-bold" x-text="String(log.id).padStart(4, '0')"></span>
+                                    <span class="whitespace-pre-wrap break-all group-hover:text-primary-400 transition" x-text="log.text"></span>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
                 </div>
             </div>
 
             <!-- Job Modal -->
-            <div x-show="showJobModal" class="fixed inset-0 z-50 overflow-y-auto" aria-labelledby="modal-title"
-                role="dialog" aria-modal="true">
-                <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
-                    <div class="fixed inset-0 bg-gray-900 bg-opacity-75 transition-opacity"
-                        @click="showJobModal = false"></div>
-                    <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
-                    <div
-                        class="inline-block align-bottom bg-gray-800 rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-2xl sm:w-full border border-gray-700">
-                        <div class="bg-gray-800 px-4 pt-5 pb-4 sm:p-6 sm:pb-4 max-h-[80vh] overflow-y-auto">
-                            <div class="flex items-center justify-between mb-4">
-                                <h3 class="text-lg leading-6 font-medium text-white"
-                                    x-text="editingJob ? 'Edit Job' : 'New Sync Job'"></h3>
-                                <span class="px-3 py-1 text-xs font-bold rounded-full uppercase" :class="{
-                                        'bg-orange-600 text-orange-100': jobForm.type === 'radarr',
-                                        'bg-blue-600 text-blue-100': jobForm.type === 'sonarr',
-                                        'bg-green-600 text-green-100': jobForm.type === 'lidarr'
-                                    }" x-text="jobForm.type"></span>
-                            </div>
+            <div x-show="showJobModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 lg:p-10">
+                <div x-show="showJobModal" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md" @click="showJobModal = false"></div>
+                
+                <div x-show="showJobModal" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 scale-95 translate-y-10" x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+                    class="relative bg-slate-900 w-full max-w-4xl max-h-full rounded-[2.5rem] shadow-2xl border border-slate-800 flex flex-col overflow-hidden">
+                    
+                    <!-- Modal Header -->
+                    <div class="px-8 py-6 border-b border-slate-800 flex items-center justify-between bg-slate-900/50">
+                        <div>
+                            <h3 class="text-2xl font-extrabold text-white tracking-tight" x-text="editingJob ? 'Refine Sync Job' : 'Initialize New Sync'"></h3>
+                            <p class="text-slate-500 text-xs font-bold uppercase tracking-widest mt-1" x-text="jobForm.type + ' configuration'"></p>
+                        </div>
+                        <button @click="showJobModal = false" class="p-2 text-slate-500 hover:text-white bg-slate-800 rounded-xl transition">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+                    </div>
 
-                            <div class="grid grid-cols-2 gap-4 mb-4">
-                                <div>
-                                    <label class="block text-gray-400 text-xs font-bold mb-1">Job Name</label>
-                                    <input x-model="jobForm.name" type="text"
-                                        class="w-full bg-gray-900 text-white border border-gray-600 rounded px-3 py-2 text-sm">
-                                </div>
-                                <div>
-                                    <label class="block text-gray-400 text-xs font-bold mb-1">Type</label>
+                    <!-- Modal Body -->
+                    <div class="flex-1 overflow-y-auto p-8 space-y-10">
+                        <!-- Primary Config -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                            <div class="space-y-4">
+                                <label class="block text-slate-400 text-[10px] font-black uppercase tracking-[0.2em] ml-1">Job Identity</label>
+                                <input x-model="jobForm.name" type="text" placeholder="Instance Sync Alpha"
+                                    class="w-full bg-slate-950 border border-slate-800 rounded-2xl py-3 px-5 text-white focus:outline-none focus:ring-2 focus:ring-primary-500/30 transition placeholder-slate-700">
+                            </div>
+                            <div class="space-y-4">
+                                <label class="block text-slate-400 text-[10px] font-black uppercase tracking-[0.2em] ml-1">Application Type</label>
+                                <div class="relative">
                                     <select x-model="jobForm.type"
-                                        class="w-full bg-gray-900 text-white border border-gray-600 rounded px-3 py-2 text-sm">
-                                        <option value="radarr">Radarr</option>
-                                        <option value="sonarr">Sonarr</option>
-                                        <option value="lidarr">Lidarr</option>
+                                        class="w-full bg-slate-950 border border-slate-800 rounded-2xl py-3 px-5 text-white appearance-none focus:outline-none focus:ring-2 focus:ring-primary-500/30 transition">
+                                        <option value="radarr">Radarr (Movies)</option>
+                                        <option value="sonarr">Sonarr (Series)</option>
+                                        <option value="lidarr">Lidarr (Music)</option>
                                     </select>
+                                    <div class="absolute right-5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-500">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                                        </svg>
+                                    </div>
                                 </div>
                             </div>
+                        </div>
 
-                            <div class="mb-4">
-                                <label class="block text-gray-400 text-xs font-bold mb-1">Sync Interval
-                                    (Minutes)</label>
-                                <input x-model.number="jobForm.interval_minutes" type="number"
-                                    class="w-full bg-gray-900 text-white border border-gray-600 rounded px-3 py-2 text-sm">
+                        <div class="space-y-4">
+                            <label class="block text-slate-400 text-[10px] font-black uppercase tracking-[0.2em] ml-1">Sync Frequency (Minutes)</label>
+                            <input x-model.number="jobForm.interval_minutes" type="range" min="5" max="1440" step="5"
+                                class="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-primary-500">
+                            <div class="flex justify-between text-[11px] font-black text-slate-500 uppercase tracking-widest px-1">
+                                <span>High Priority (5m)</span>
+                                <span class="text-primary-400 bg-primary-500/10 px-3 py-1 rounded-full border border-primary-500/20" x-text="jobForm.interval_minutes + ' minutes'"></span>
+                                <span>Daily (1440m)</span>
                             </div>
+                        </div>
 
-                            <!-- Sync Behavior Section -->
-                            <div class="mb-4 p-3 bg-gray-900 rounded-lg border border-gray-700">
-                                <h5 class="text-sm font-semibold text-gray-300 mb-3 uppercase tracking-wide">Sync
-                                    Behavior</h5>
-
-                                <div class="space-y-3">
-                                    <label class="flex items-start space-x-3 cursor-pointer">
-                                        <input x-model="jobForm.config.bidirectional" type="checkbox"
-                                            class="form-checkbox h-4 w-4 text-blue-600 bg-gray-900 border-gray-600 rounded focus:ring-blue-500 focus:bg-gray-900 mt-0.5">
-                                        <div>
-                                            <span class="text-gray-300 text-sm font-medium">Bidirectional Sync</span>
-                                            <p class="text-xs text-gray-500 mt-0.5">Syncs changes both ways between
-                                                instances.</p>
-                                        </div>
-                                    </label>
-
-                                    <label class="flex items-start space-x-3 cursor-pointer">
-                                        <input x-model="jobForm.config.sync_missing" type="checkbox"
-                                            class="form-checkbox h-4 w-4 text-green-600 bg-gray-900 border-gray-600 rounded focus:ring-green-500 focus:bg-gray-900 mt-0.5">
-                                        <div>
-                                            <span class="text-gray-300 text-sm font-medium">Sync <span
-                                                    x-text="contentLabel"></span> Without Files</span>
-                                            <p class="text-xs text-gray-500 mt-0.5">Sync monitored <span
-                                                    x-text="contentLabel.toLowerCase()"></span> that don't have
-                                                downloaded files yet.</p>
-                                        </div>
-                                    </label>
-
-                                    <label class="flex items-start space-x-3 cursor-pointer">
-                                        <input x-model="jobForm.config.unmonitor_if_downloaded" type="checkbox"
-                                            class="form-checkbox h-4 w-4 text-orange-600 bg-gray-900 border-gray-600 rounded focus:ring-orange-500 focus:bg-gray-900 mt-0.5">
-                                        <div>
-                                            <span class="text-gray-300 text-sm font-medium">Sync Download Status</span>
-                                            <p class="text-xs text-gray-500 mt-0.5">
-                                                <span x-show="jobForm.type === 'sonarr'">Unmonitor episodes on
-                                                    destination when source has file. Works per-episode.</span>
-                                                <span x-show="jobForm.type === 'radarr'">Unmonitor movies on destination
-                                                    when source has file.</span>
-                                                <span x-show="jobForm.type === 'lidarr'">Unmonitor albums on destination
-                                                    when source has file.</span>
-                                            </p>
-                                        </div>
-                                    </label>
-                                </div>
+                        <!-- Behavioral Overrides -->
+                        <div class="space-y-6">
+                            <label class="block text-slate-400 text-[10px] font-black uppercase tracking-[0.2em] ml-1">Advanced Orchestration</label>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <label class="flex items-center p-4 bg-slate-950/50 border border-slate-800 rounded-2xl cursor-pointer hover:bg-slate-800 transition group">
+                                    <input x-model="jobForm.config.bidirectional" type="checkbox" class="w-5 h-5 rounded-lg border-slate-700 bg-slate-900 text-primary-500 focus:ring-primary-500/30">
+                                    <div class="ml-4">
+                                        <span class="block text-sm font-bold text-white group-hover:text-primary-400 transition">Bidirectional Sync</span>
+                                        <span class="text-[10px] text-slate-500 font-medium">Coordinate changes across both instances simultaneously.</span>
+                                    </div>
+                                </label>
+                                <label class="flex items-center p-4 bg-slate-950/50 border border-slate-800 rounded-2xl cursor-pointer hover:bg-slate-800 transition group">
+                                    <input x-model="jobForm.config.sync_missing" type="checkbox" class="w-5 h-5 rounded-lg border-slate-700 bg-slate-900 text-primary-500 focus:ring-primary-500/30">
+                                    <div class="ml-4">
+                                        <span class="block text-sm font-bold text-white group-hover:text-primary-400 transition">Sync Metadata Only</span>
+                                        <span class="text-[10px] text-slate-500 font-medium">Sync monitored items even if media files are missing.</span>
+                                    </div>
+                                </label>
+                                <label class="flex items-center p-4 bg-slate-950/50 border border-slate-800 rounded-2xl cursor-pointer hover:bg-slate-800 transition group">
+                                    <input x-model="jobForm.config.unmonitor_if_downloaded" type="checkbox" class="w-5 h-5 rounded-lg border-slate-700 bg-slate-900 text-primary-500 focus:ring-primary-500/30">
+                                    <div class="ml-4">
+                                        <span class="block text-sm font-bold text-white group-hover:text-primary-400 transition">Post-Download Unmonitor</span>
+                                        <span class="text-[10px] text-slate-500 font-medium">Automatically unmonitor destination once source has files.</span>
+                                    </div>
+                                </label>
+                                <label class="flex items-center p-4 bg-slate-950/50 border border-slate-800 rounded-2xl cursor-pointer hover:bg-slate-800 transition group">
+                                    <input x-model="jobForm.config.debug_logging" type="checkbox" class="w-5 h-5 rounded-lg border-slate-700 bg-slate-900 text-primary-500 focus:ring-primary-500/30">
+                                    <div class="ml-4">
+                                        <span class="block text-sm font-bold text-white group-hover:text-primary-400 transition">Verbose Debugging</span>
+                                        <span class="text-[10px] text-slate-500 font-medium">Generate deep logs for troubleshooting synchronization.</span>
+                                    </div>
+                                </label>
                             </div>
+                        </div>
 
-                            <!-- Advanced Options Section -->
-                            <div class="mb-4 p-3 bg-gray-900 rounded-lg border border-gray-700">
-                                <h5 class="text-sm font-semibold text-gray-300 mb-3 uppercase tracking-wide">Advanced
-                                    Options</h5>
-
-                                <div class="space-y-3">
-                                    <label class="flex items-start space-x-3 cursor-pointer">
-                                        <input x-model="jobForm.config.debug_logging" type="checkbox"
-                                            class="form-checkbox h-4 w-4 text-purple-600 bg-gray-900 border-gray-600 rounded focus:ring-purple-500 focus:bg-gray-900 mt-0.5">
-                                        <div>
-                                            <span class="text-gray-300 text-sm font-medium">Enable Debug Logging</span>
-                                            <p class="text-xs text-gray-500 mt-0.5">Generate verbose logs for
-                                                troubleshooting.</p>
-                                        </div>
-                                    </label>
-
-                                    <label class="flex items-start space-x-3 cursor-pointer">
-                                        <input x-model="jobForm.config.skip_ssl_verify" type="checkbox"
-                                            class="form-checkbox h-4 w-4 text-yellow-600 bg-gray-900 border-gray-600 rounded focus:ring-yellow-500 focus:bg-gray-900 mt-0.5">
-                                        <div>
-                                            <span class="text-gray-300 text-sm font-medium">Skip SSL Certificate
-                                                Verification</span>
-                                            <p class="text-xs text-gray-500 mt-0.5">Enable for self-signed certificates.
-                                                Not recommended for production.</p>
-                                        </div>
-                                    </label>
-                                </div>
-                            </div>
-
-                            <hr class="border-gray-700 my-4">
-
+                        <!-- Instance Nodes -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-10">
                             <!-- Instance A -->
-                            <h4 class="text-white font-semibold mb-2">Instance A (Source)</h4>
-                            <div class="grid grid-cols-2 gap-4 mb-4">
-                                <div>
-                                    <label class="block text-gray-400 text-xs font-bold mb-1">URL</label>
-                                    <input x-model="jobForm.config.url_a" type="text"
-                                        class="w-full bg-gray-900 text-white border border-gray-600 rounded px-3 py-2 text-sm font-mono"
-                                        :placeholder="urlPlaceholder">
+                            <div class="space-y-6">
+                                <div class="flex items-center space-x-2 pb-2 border-b border-slate-800">
+                                    <div class="w-2 h-2 rounded-full bg-blue-500"></div>
+                                    <h4 class="text-xs font-black text-white uppercase tracking-[0.2em]">Node Alpha (Source)</h4>
                                 </div>
-                                <div>
-                                    <label class="block text-gray-400 text-xs font-bold mb-1">API Key</label>
-                                    <input x-model="jobForm.config.key_a" type="text"
-                                        class="w-full bg-gray-900 text-white border border-gray-600 rounded px-3 py-2 text-sm font-mono">
-                                </div>
-                            </div>
-                            <div x-show="jobForm.config.bidirectional" class="grid grid-cols-2 gap-4 mb-4">
-                                <div>
-                                    <label class="block text-gray-400 text-xs font-bold mb-1">Profile Name (on
-                                        A)</label>
-                                    <div class="flex space-x-2">
-                                        <select x-model="jobForm.config.profile_a"
-                                            class="flex-1 bg-gray-900 text-white border border-gray-600 rounded px-3 py-2 text-sm">
-                                            <option value="">-- Select or type below --</option>
-                                            <template x-for="p in profilesA" :key="p">
-                                                <option :value="p" x-text="p"></option>
-                                            </template>
-                                        </select>
-                                        <button @click="fetchProfilesA" type="button"
-                                            class="bg-green-600 hover:bg-green-700 text-white text-xs px-2 py-1 rounded">Fetch</button>
+                                <div class="space-y-4">
+                                    <div class="space-y-2">
+                                        <label class="text-[10px] font-bold text-slate-500 uppercase tracking-widest ml-1">Endpoint URL</label>
+                                        <input x-model="jobForm.config.url_a" type="text" placeholder="https://source.local"
+                                            class="w-full bg-slate-950 border border-slate-800 rounded-xl py-2.5 px-4 text-sm text-slate-200 focus:outline-none focus:ring-1 focus:ring-primary-500/30 font-mono">
                                     </div>
-                                    <input x-model="jobForm.config.profile_a" type="text" placeholder="Or type manually"
-                                        class="mt-1 w-full bg-gray-900 text-white border border-gray-600 rounded px-3 py-2 text-sm font-mono">
-                                </div>
-                                <div>
-                                    <label class="block text-gray-400 text-xs font-bold mb-1">Root Path (on A)</label>
-                                    <div class="flex space-x-2">
-                                        <select x-model="jobForm.config.path_a"
-                                            class="flex-1 bg-gray-900 text-white border border-gray-600 rounded px-3 py-2 text-sm">
-                                            <option value="">-- Select or type below --</option>
-                                            <template x-for="f in foldersA" :key="f">
-                                                <option :value="f" x-text="f"></option>
-                                            </template>
-                                        </select>
-                                        <button @click="fetchFoldersA" type="button"
-                                            class="bg-green-600 hover:bg-green-700 text-white text-xs px-2 py-1 rounded">Fetch</button>
+                                    <div class="space-y-2">
+                                        <label class="text-[10px] font-bold text-slate-500 uppercase tracking-widest ml-1">API Authentication Key</label>
+                                        <input x-model="jobForm.config.key_a" type="password" placeholder="••••••••••••••••••••••••••••"
+                                            class="w-full bg-slate-950 border border-slate-800 rounded-xl py-2.5 px-4 text-sm text-slate-200 focus:outline-none focus:ring-1 focus:ring-primary-500/30 font-mono">
                                     </div>
-                                    <input x-model="jobForm.config.path_a" type="text" placeholder="Or type manually"
-                                        class="mt-1 w-full bg-gray-900 text-white border border-gray-600 rounded px-3 py-2 text-sm font-mono">
+                                    
+                                    <div class="grid grid-cols-2 gap-3 pt-2">
+                                        <button @click="fetchProfilesA" class="bg-slate-800 hover:bg-slate-700 text-[10px] font-black uppercase text-slate-300 py-2 rounded-lg transition border border-slate-700/50">Fetch Profiles</button>
+                                        <button @click="fetchFoldersA" class="bg-slate-800 hover:bg-slate-700 text-[10px] font-black uppercase text-slate-300 py-2 rounded-lg transition border border-slate-700/50">Fetch Folders</button>
+                                    </div>
+                                    
+                                    <div class="space-y-4 pt-2">
+                                        <div class="relative">
+                                            <select x-model="jobForm.config.profile_a" class="w-full bg-slate-950 border border-slate-800 rounded-xl py-2.5 px-4 text-xs text-slate-300 appearance-none focus:outline-none">
+                                                <option value="">-- Active Profile --</option>
+                                                <template x-for="p in profilesA" :key="p">
+                                                    <option :value="p" x-text="p"></option>
+                                                </template>
+                                            </select>
+                                            <div class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-600">
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                                                </svg>
+                                            </div>
+                                        </div>
+                                        <div class="relative">
+                                            <select x-model="jobForm.config.path_a" class="w-full bg-slate-950 border border-slate-800 rounded-xl py-2.5 px-4 text-xs text-slate-300 appearance-none focus:outline-none">
+                                                <option value="">-- Media Root Folder --</option>
+                                                <template x-for="f in foldersA" :key="f">
+                                                    <option :value="f" x-text="f"></option>
+                                                </template>
+                                            </select>
+                                            <div class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-600">
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                                                </svg>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
 
                             <!-- Instance B -->
-                            <h4 class="text-white font-semibold mb-2">Instance B (Destination)</h4>
-                            <div class="grid grid-cols-2 gap-4 mb-4">
-                                <div>
-                                    <label class="block text-gray-400 text-xs font-bold mb-1">URL</label>
-                                    <input x-model="jobForm.config.url_b" type="text"
-                                        class="w-full bg-gray-900 text-white border border-gray-600 rounded px-3 py-2 text-sm font-mono"
-                                        :placeholder="urlPlaceholder">
+                            <div class="space-y-6">
+                                <div class="flex items-center space-x-2 pb-2 border-b border-slate-800">
+                                    <div class="w-2 h-2 rounded-full bg-primary-500"></div>
+                                    <h4 class="text-xs font-black text-white uppercase tracking-[0.2em]">Node Beta (Destination)</h4>
                                 </div>
-                                <div>
-                                    <label class="block text-gray-400 text-xs font-bold mb-1">API Key</label>
-                                    <input x-model="jobForm.config.key_b" type="text"
-                                        class="w-full bg-gray-900 text-white border border-gray-600 rounded px-3 py-2 text-sm font-mono">
-                                </div>
-                            </div>
-                            <div class="grid grid-cols-2 gap-4 mb-4">
-                                <div>
-                                    <label class="block text-gray-400 text-xs font-bold mb-1">Profile Name (on
-                                        Dest)</label>
-                                    <div class="flex space-x-2">
-                                        <select x-model="jobForm.config.profile_b"
-                                            class="flex-1 bg-gray-900 text-white border border-gray-600 rounded px-3 py-2 text-sm">
-                                            <option value="">-- Select or type below --</option>
-                                            <template x-for="p in profilesB" :key="p">
-                                                <option :value="p" x-text="p"></option>
-                                            </template>
-                                        </select>
-                                        <button @click="fetchProfilesB" type="button"
-                                            class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs px-2 py-1 rounded">Fetch</button>
+                                <div class="space-y-4">
+                                    <div class="space-y-2">
+                                        <label class="text-[10px] font-bold text-slate-500 uppercase tracking-widest ml-1">Endpoint URL</label>
+                                        <input x-model="jobForm.config.url_b" type="text" placeholder="https://dest.local"
+                                            class="w-full bg-slate-950 border border-slate-800 rounded-xl py-2.5 px-4 text-sm text-slate-200 focus:outline-none focus:ring-1 focus:ring-primary-500/30 font-mono">
                                     </div>
-                                    <input x-model="jobForm.config.profile_b" type="text" placeholder="Or type manually"
-                                        class="mt-1 w-full bg-gray-900 text-white border border-gray-600 rounded px-3 py-2 text-sm font-mono">
-                                </div>
-                                <div>
-                                    <label class="block text-gray-400 text-xs font-bold mb-1">Root Path (on
-                                        Dest)</label>
-                                    <div class="flex space-x-2">
-                                        <select x-model="jobForm.config.path_b"
-                                            class="flex-1 bg-gray-900 text-white border border-gray-600 rounded px-3 py-2 text-sm">
-                                            <option value="">-- Select or type below --</option>
-                                            <template x-for="f in foldersB" :key="f">
-                                                <option :value="f" x-text="f"></option>
-                                            </template>
-                                        </select>
-                                        <button @click="fetchFoldersB" type="button"
-                                            class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs px-2 py-1 rounded">Fetch</button>
+                                    <div class="space-y-2">
+                                        <label class="text-[10px] font-bold text-slate-500 uppercase tracking-widest ml-1">API Authentication Key</label>
+                                        <input x-model="jobForm.config.key_b" type="password" placeholder="••••••••••••••••••••••••••••"
+                                            class="w-full bg-slate-950 border border-slate-800 rounded-xl py-2.5 px-4 text-sm text-slate-200 focus:outline-none focus:ring-1 focus:ring-primary-500/30 font-mono">
                                     </div>
-                                    <input x-model="jobForm.config.path_b" type="text" placeholder="Or type manually"
-                                        class="mt-1 w-full bg-gray-900 text-white border border-gray-600 rounded px-3 py-2 text-sm font-mono">
-                                </div>
-                            </div>
+                                    
+                                    <div class="grid grid-cols-2 gap-3 pt-2">
+                                        <button @click="fetchProfilesB" class="bg-slate-800 hover:bg-slate-700 text-[10px] font-black uppercase text-slate-300 py-2 rounded-lg transition border border-slate-700/50">Fetch Profiles</button>
+                                        <button @click="fetchFoldersB" class="bg-slate-800 hover:bg-slate-700 text-[10px] font-black uppercase text-slate-300 py-2 rounded-lg transition border border-slate-700/50">Fetch Folders</button>
+                                    </div>
 
+                                    <div class="space-y-4 pt-2">
+                                        <div class="relative">
+                                            <select x-model="jobForm.config.profile_b" class="w-full bg-slate-950 border border-slate-800 rounded-xl py-2.5 px-4 text-xs text-slate-300 appearance-none focus:outline-none">
+                                                <option value="">-- Active Profile --</option>
+                                                <template x-for="p in profilesB" :key="p">
+                                                    <option :value="p" x-text="p"></option>
+                                                </template>
+                                            </select>
+                                            <div class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-600">
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                                                </svg>
+                                            </div>
+                                        </div>
+                                        <div class="relative">
+                                            <select x-model="jobForm.config.path_b" class="w-full bg-slate-950 border border-slate-800 rounded-xl py-2.5 px-4 text-xs text-slate-300 appearance-none focus:outline-none">
+                                                <option value="">-- Media Root Folder --</option>
+                                                <template x-for="f in foldersB" :key="f">
+                                                    <option :value="f" x-text="f"></option>
+                                                </template>
+                                            </select>
+                                            <div class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-600">
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                                                </svg>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
-                        <div class="bg-gray-700 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
-                            <button @click="saveJob" type="button"
-                                class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-blue-600 text-base font-medium text-white hover:bg-blue-700 sm:ml-3 sm:w-auto sm:text-sm">
-                                Save Job
-                            </button>
+                    </div>
+
+                    <!-- Modal Footer -->
+                    <div class="px-8 py-6 border-t border-slate-800 flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-slate-900/50">
+                        <div class="flex items-center space-x-3">
                             <button @click="testConnectionA" type="button"
-                                class="mt-3 w-full inline-flex justify-center rounded-md border border-green-500 shadow-sm px-4 py-2 bg-green-700 text-base font-medium text-white hover:bg-green-600 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm">
-                                Test Source
+                                class="flex-1 md:flex-none inline-flex justify-center items-center space-x-2 rounded-xl border border-slate-700 px-5 py-2.5 bg-slate-800 text-xs font-black uppercase text-slate-300 hover:text-white hover:bg-slate-700 transition">
+                                <span class="h-1.5 w-1.5 rounded-full bg-blue-500"></span>
+                                <span>Test Node A</span>
                             </button>
                             <button @click="testConnectionB" type="button"
-                                class="mt-3 w-full inline-flex justify-center rounded-md border border-purple-500 shadow-sm px-4 py-2 bg-purple-700 text-base font-medium text-white hover:bg-purple-600 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm">
-                                Test Dest
+                                class="flex-1 md:flex-none inline-flex justify-center items-center space-x-2 rounded-xl border border-slate-700 px-5 py-2.5 bg-slate-800 text-xs font-black uppercase text-slate-300 hover:text-white hover:bg-slate-700 transition">
+                                <span class="h-1.5 w-1.5 rounded-full bg-primary-500"></span>
+                                <span>Test Node B</span>
                             </button>
+                        </div>
+                        
+                        <div class="flex items-center space-x-3">
                             <button @click="showJobModal = false" type="button"
-                                class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-600 shadow-sm px-4 py-2 bg-gray-800 text-base font-medium text-gray-300 hover:text-white hover:bg-gray-600 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm">
-                                Cancel
+                                class="flex-1 md:flex-none inline-flex justify-center rounded-xl border border-slate-800 px-8 py-2.5 bg-slate-900 text-xs font-black uppercase text-slate-500 hover:text-slate-300 transition">
+                                Discard
+                            </button>
+                            <button @click="saveJob" type="button"
+                                class="flex-1 md:flex-none inline-flex justify-center rounded-xl px-10 py-2.5 bg-primary-600 text-xs font-black uppercase text-white hover:bg-primary-500 shadow-xl shadow-primary-900/20 transition">
+                                Save Configuration
                             </button>
                         </div>
                     </div>
@@ -543,14 +785,14 @@
                 editingJob: null,
                 jobForm: {
                     id: null,
-                    name: 'My New Sync',
+                    name: '',
                     type: 'radarr',
                     interval_minutes: 60,
-                    config: { url_a: '', key_a: '', url_b: '', key_b: '', profile_b: '', path_b: '', unmonitor_if_downloaded: false }
+                    config: { url_a: '', key_a: '', url_b: '', key_b: '', profile_b: '', path_b: '', profile_a: '', path_a: '', bidirectional: false, debug_logging: false, skip_ssl_verify: false, sync_missing: false, unmonitor_if_downloaded: false }
                 },
 
                 // Settings
-                settingsForm: { username: 'admin', password: '' },
+                settingsForm: { username: 'admin', password: '', auth_enabled: true },
                 portForm: { port: 8000 },
                 settingsStatus: '',
                 settingsSuccess: false,
@@ -570,40 +812,24 @@
                 profilesB: [],
                 foldersB: [],
 
-                // Computed-like getters for type-specific content
-                get contentLabel() {
-                    const labels = { radarr: 'Movies', sonarr: 'Shows', lidarr: 'Artists' };
-                    return labels[this.jobForm.type] || 'Content';
-                },
-                get contentLabelSingular() {
-                    const labels = { radarr: 'movie', sonarr: 'episode', lidarr: 'album' };
-                    return labels[this.jobForm.type] || 'content';
-                },
-                get urlPlaceholder() {
-                    const placeholders = {
-                        radarr: 'https://radarr.domain.com or http://192.168.1.x:7878',
-                        sonarr: 'https://sonarr.domain.com or http://192.168.1.x:8989',
-                        lidarr: 'https://lidarr.domain.com or http://192.168.1.x:8686'
-                    };
-                    return placeholders[this.jobForm.type] || '';
-                },
-                get typeColor() {
-                    const colors = { radarr: 'orange', sonarr: 'blue', lidarr: 'green' };
-                    return colors[this.jobForm.type] || 'gray';
-                },
-                get typeBgClass() {
-                    const classes = {
-                        radarr: 'bg-orange-600',
-                        sonarr: 'bg-blue-600',
-                        lidarr: 'bg-green-600'
-                    };
-                    return classes[this.jobForm.type] || 'bg-gray-600';
-                },
+                async init() {
+                    // Check if auth is enabled first
+                    try {
+                        const res = await fetch('/api/auth/status');
+                        const data = await res.json();
+                        this.settingsForm.auth_enabled = data.auth_enabled;
+                        
+                        if (!data.auth_enabled) {
+                            // Mock a token to bypass UI login
+                            this.token = 'bypass_active';
+                        }
+                    } catch (e) {
+                        console.error("Auth status check failed", e);
+                    }
 
-                init() {
                     if (this.token) {
                         this.fetchJobs();
-                        // this.connectLogs(); 
+                        this.fetchSettings();
                     }
                 },
 
@@ -619,9 +845,123 @@
                         this.token = data.access_token;
                         localStorage.setItem('syncarr_token', this.token);
                         this.fetchJobs();
-                        // this.connectLogs();
+                        this.fetchSettings();
                     } catch (e) {
                         this.loginError = e.message;
+                    }
+                },
+
+                async fetchSettings() {
+                  // No actual "get settings" endpoint observed in auth.py other than /users/me
+                  // but we can infer the current port from window.location
+                  this.portForm.port = window.location.port || 80;
+                  this.settingsForm.username = this.loginForm.username || 'admin';
+                },
+
+                logout() {
+                    this.token = null;
+                    localStorage.removeItem('syncarr_token');
+                },
+
+                async fetchJobs() {
+                    if (!this.token) return;
+                    try {
+                        const res = await fetch('/api/jobs', { headers: { 'Authorization': `Bearer ${this.token}` } });
+                        if (res.status === 401) {
+                            this.logout();
+                            return;
+                        }
+                        this.jobs = await res.json();
+
+                        // Fetch progress for running jobs
+                        for (let job of this.jobs) {
+                            if (job.status === 'Running') {
+                                try {
+                                    const progressRes = await fetch(`/api/jobs/${job.id}/progress`, {
+                                        headers: { 'Authorization': `Bearer ${this.token}` }
+                                    });
+                                    const progress = await progressRes.json();
+                                    if (progress.has_progress) {
+                                        job.progress = progress;
+                                    }
+                                } catch (e) { }
+                            } else {
+                                job.progress = null;
+                            }
+                        }
+
+                        // If any job is running, poll more frequently
+                        const anyRunning = this.jobs.some(j => j.status === 'Running');
+                        if (anyRunning && !this.progressInterval) {
+                            this.progressInterval = setInterval(() => this.fetchJobs(), 3000);
+                        } else if (!anyRunning && this.progressInterval) {
+                            clearInterval(this.progressInterval);
+                            this.progressInterval = null;
+                        }
+                    } catch (e) {
+                        console.error("Fetch jobs failed", e);
+                    }
+                },
+
+                openJobModal(job = null) {
+                    this.editingJob = job;
+                    if (job) {
+                        this.jobForm = JSON.parse(JSON.stringify(job)); // Deep copy
+                        if (!this.jobForm.config) this.jobForm.config = {};
+                        // Ensure all config keys exist
+                        const defaults = { url_a: '', key_a: '', url_b: '', key_b: '', profile_b: '', path_b: '', profile_a: '', path_a: '', bidirectional: false, debug_logging: false, skip_ssl_verify: false, sync_missing: false, unmonitor_if_downloaded: false };
+                        this.jobForm.config = { ...defaults, ...this.jobForm.config };
+                    } else {
+                        this.jobForm = {
+                            id: null,
+                            name: '',
+                            type: 'radarr',
+                            interval_minutes: 60,
+                            config: { url_a: '', key_a: '', url_b: '', key_b: '', profile_b: '', path_b: '', profile_a: '', path_a: '', bidirectional: false, debug_logging: false, skip_ssl_verify: false, sync_missing: false, unmonitor_if_downloaded: false }
+                        };
+                    }
+                    this.showJobModal = true;
+                    this.profilesA = []; this.foldersA = []; this.profilesB = []; this.foldersB = [];
+                },
+
+                async saveJob() {
+                    if (!this.jobForm.name) { alert("Job name is required"); return; }
+                    const url = this.editingJob ? `/api/jobs/${this.jobForm.id}` : '/api/jobs';
+                    const method = this.editingJob ? 'PUT' : 'POST';
+
+                    try {
+                        const res = await fetch(url, {
+                            method: method,
+                            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${this.token}` },
+                            body: JSON.stringify(this.jobForm)
+                        });
+                        if (!res.ok) throw new Error("Failed to save configuration");
+                        this.showJobModal = false;
+                        this.fetchJobs();
+                    } catch (e) {
+                        alert(e.message);
+                    }
+                },
+
+                async deleteJob(id) {
+                    if (!confirm("Confirm permanent deletion of this sync job?")) return;
+                    await fetch(`/api/jobs/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${this.token}` } });
+                    this.fetchJobs();
+                },
+
+                async runJob(jobId) {
+                    try {
+                        const res = await fetch(`/api/jobs/${jobId}/run`, {
+                            method: 'POST',
+                            headers: { 'Authorization': `Bearer ${this.token}` }
+                        });
+                        if (res.ok) {
+                            this.fetchJobs();
+                        } else {
+                            alert("Execution trigger failed.");
+                        }
+                    } catch (e) {
+                        alert("Error: " + e.message);
                     }
                 },
 
@@ -639,271 +979,59 @@
                             headers: { 'Authorization': `Bearer ${this.token}` }
                         });
                         const data = await res.json();
-                        this.logs = data.logs.map((text, index) => ({ id: index, text: text }));
-                    } catch (e) {
-                        this.logs = [{ id: 0, text: "Error fetching logs." }];
-                    }
-                },
-
-                async runJob(jobId) {
-                    try {
-                        const res = await fetch(`/api/jobs/${jobId}/run`, {
-                            method: 'POST',
-                            headers: { 'Authorization': `Bearer ${this.token}` }
+                        this.logs = data.logs.map((text, index) => ({ id: index + 1, text: text }));
+                        this.$nextTick(() => {
+                            const container = document.getElementById('log-container');
+                            if (container) container.scrollTop = container.scrollHeight;
                         });
-                        if (res.ok) {
-                            alert("Job triggered.");
-                            this.fetchJobs();
-                        } else {
-                            alert("Failed to trigger job.");
-                        }
                     } catch (e) {
-                        alert("Error: " + e.message);
+                        this.logs = [{ id: 0, text: "Terminal connectivity error. Check backend logs." }];
                     }
                 },
 
-                logout() {
-                    this.token = null;
-                    localStorage.removeItem('syncarr_token');
-                    if (this.socket) this.socket.close();
-                },
+                clearLogs() { this.logs = []; },
 
-                async fetchJobs() {
-                    if (!this.token) return;
-                    const res = await fetch('/api/jobs', { headers: { 'Authorization': `Bearer ${this.token}` } });
-                    if (res.status === 401) this.logout();
-                    this.jobs = await res.json();
-
-                    // Fetch progress for running jobs
-                    for (let job of this.jobs) {
-                        if (job.status === 'Running') {
-                            try {
-                                const progressRes = await fetch(`/api/jobs/${job.id}/progress`, {
-                                    headers: { 'Authorization': `Bearer ${this.token}` }
-                                });
-                                const progress = await progressRes.json();
-                                if (progress.has_progress) {
-                                    job.progress = progress;
-                                }
-                            } catch (e) { }
-                        } else {
-                            job.progress = null;
-                        }
-                    }
-
-                    // If any job is running, poll more frequently
-                    const anyRunning = this.jobs.some(j => j.status === 'Running');
-                    if (anyRunning && !this.progressInterval) {
-                        this.progressInterval = setInterval(() => this.fetchJobs(), 2000);
-                    } else if (!anyRunning && this.progressInterval) {
-                        clearInterval(this.progressInterval);
-                        this.progressInterval = null;
-                    }
-                },
-
-                openJobModal(job = null) {
-                    this.editingJob = job;
-                    if (job) {
-                        this.jobForm = JSON.parse(JSON.stringify(job)); // Deep copy
-                        // Ensure config object exists
-                        if (!this.jobForm.config) this.jobForm.config = { url_a: '', key_a: '', url_b: '', key_b: '', profile_b: '', path_b: '', profile_a: '', path_a: '', bidirectional: false, debug_logging: false, skip_ssl_verify: false, sync_missing: false };
-                    } else {
-                        this.jobForm = {
-                            id: null,
-                            name: 'My New Sync',
-                            type: 'radarr',
-                            interval_minutes: 60,
-                            config: { url_a: '', key_a: '', url_b: '', key_b: '', profile_b: '', path_b: '', profile_a: '', path_a: '', bidirectional: false, debug_logging: false, skip_ssl_verify: false, sync_missing: false, unmonitor_if_downloaded: false }
-                        };
-                    }
-                    this.showJobModal = true;
-                },
-
-                async saveJob() {
-                    const url = this.editingJob ? `/api/jobs/${this.jobForm.id}` : '/api/jobs';
-                    const method = this.editingJob ? 'PUT' : 'POST';
-
+                // Helper for Instance testing
+                async testNode(node) {
+                    if (!this.jobForm.id && !this.editingJob) { alert("Save job configuration before testing node connectivity."); return; }
+                    const endpoint = node === 'A' ? `/api/jobs/${this.jobForm.id}/test` : `/api/jobs/${this.jobForm.id}/test-b`;
                     try {
-                        const res = await fetch(url, {
-                            method: method,
-                            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${this.token}` },
-                            body: JSON.stringify(this.jobForm)
-                        });
-                        if (!res.ok) throw new Error("Failed to save job");
-                        this.showJobModal = false;
-                        this.fetchJobs();
-                    } catch (e) {
-                        alert(e.message);
-                    }
-                },
-
-                async deleteJob(id) {
-                    if (!confirm("Delete this job?")) return;
-                    await fetch(`/api/jobs/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${this.token}` } });
-                    this.fetchJobs();
-                },
-
-                async testConnectionA() {
-                    if (!this.editingJob && !this.jobForm.id) {
-                        alert("Please save the job first before testing.");
-                        return;
-                    }
-
-                    try {
-                        const res = await fetch(`/api/jobs/${this.jobForm.id}/test`, {
-                            method: 'POST',
-                            headers: { 'Authorization': `Bearer ${this.token}` }
-                        });
+                        const res = await fetch(endpoint, { method: 'POST', headers: { 'Authorization': `Bearer ${this.token}` } });
                         const data = await res.json();
                         alert(data.message);
-                    } catch (e) {
-                        alert("Test failed: " + e.message);
-                    }
+                    } catch (e) { alert("Node test failed: " + e.message); }
                 },
+                testConnectionA() { this.testNode('A'); },
+                testConnectionB() { this.testNode('B'); },
 
-                async testConnectionB() {
-                    if (!this.editingJob && !this.jobForm.id) {
-                        alert("Please save the job first before testing.");
-                        return;
-                    }
-
+                // Fetching dropdowns
+                async fetchMeta(type, node) {
+                    const config = this.jobForm.config;
+                    const url = node === 'A' ? config.url_a : config.url_b;
+                    const key = node === 'A' ? config.key_a : config.key_b;
+                    if (!url || !key) { alert(`Define Node ${node} URL and API Key first.`); return; }
+                    
                     try {
-                        const res = await fetch(`/api/jobs/${this.jobForm.id}/test-b`, {
-                            method: 'POST',
-                            headers: { 'Authorization': `Bearer ${this.token}` }
-                        });
-                        const data = await res.json();
-                        alert(data.message);
-                    } catch (e) {
-                        alert("Test failed: " + e.message);
-                    }
-                },
-
-                async fetchProfilesA() {
-                    const url = this.jobForm.config.url_a;
-                    const key = this.jobForm.config.key_a;
-                    const type = this.jobForm.type;
-                    if (!url || !key) {
-                        alert("Please enter Instance A URL and API Key first.");
-                        return;
-                    }
-                    try {
-                        const res = await fetch('/api/fetch-profiles', {
+                        const endpoint = type === 'profiles' ? '/api/fetch-profiles' : '/api/fetch-rootfolders';
+                        const res = await fetch(endpoint, {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${this.token}` },
-                            body: JSON.stringify({ url, key, type, skip_ssl_verify: this.jobForm.config.skip_ssl_verify })
+                            body: JSON.stringify({ url, key, type: this.jobForm.type, skip_ssl_verify: config.skip_ssl_verify })
                         });
                         const data = await res.json();
                         if (data.status === 'success') {
-                            this.profilesA = data.profiles;
-                            if (data.profiles.length === 0) alert("No profiles found.");
+                            const field = type === 'profiles' ? (node === 'A' ? 'profilesA' : 'profilesB') : (node === 'A' ? 'foldersA' : 'foldersB');
+                            this[field] = type === 'profiles' ? data.profiles : data.folders;
+                            if (this[field].length === 0) alert(`No ${type} returned from Node ${node}.`);
                         } else {
-                            alert(data.message || "Failed to fetch profiles.");
+                            alert(data.message || "Upstream communication error.");
                         }
-                    } catch (e) {
-                        alert("Fetch failed: " + e.message);
-                    }
+                    } catch (e) { alert("Request failed: " + e.message); }
                 },
-
-                async restartService() {
-                    if (!confirm("Are you sure you want to restart Syncarr?")) return;
-                    try {
-                        const res = await fetch('/api/restart', { method: 'POST', headers: { 'Authorization': `Bearer ${this.token}` } });
-                        const data = await res.json();
-                        alert(data.message);
-                    } catch (e) {
-                        alert("Error: " + e.message);
-                    }
-                },
-
-                async shutdownService() {
-                    if (!confirm("Are you sure you want to SHUTDOWN Syncarr? The service will stop.")) return;
-                    try {
-                        const res = await fetch('/api/shutdown', { method: 'POST', headers: { 'Authorization': `Bearer ${this.token}` } });
-                        const data = await res.json();
-                        alert(data.message);
-                    } catch (e) {
-                        alert("Error: " + e.message);
-                    }
-                },
-
-                async fetchFoldersA() {
-                    const url = this.jobForm.config.url_a;
-                    const key = this.jobForm.config.key_a;
-                    const type = this.jobForm.type;
-                    if (!url || !key) {
-                        alert("Please enter Instance A URL and API Key first.");
-                        return;
-                    }
-                    try {
-                        const res = await fetch('/api/fetch-rootfolders', {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${this.token}` },
-                            body: JSON.stringify({ url, key, type, skip_ssl_verify: this.jobForm.config.skip_ssl_verify })
-                        });
-                        const data = await res.json();
-                        if (data.status === 'success') {
-                            this.foldersA = data.folders;
-                            if (data.folders.length === 0) alert("No root folders found.");
-                        } else {
-                            alert(data.message || "Failed to fetch folders.");
-                        }
-                    } catch (e) {
-                        alert("Fetch failed: " + e.message);
-                    }
-                },
-
-                async fetchProfilesB() {
-                    const url = this.jobForm.config.url_b;
-                    const key = this.jobForm.config.key_b;
-                    const type = this.jobForm.type;
-                    if (!url || !key) {
-                        alert("Please enter Instance B URL and API Key first.");
-                        return;
-                    }
-                    try {
-                        const res = await fetch('/api/fetch-profiles', {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${this.token}` },
-                            body: JSON.stringify({ url, key, type, skip_ssl_verify: this.jobForm.config.skip_ssl_verify })
-                        });
-                        const data = await res.json();
-                        if (data.status === 'success') {
-                            this.profilesB = data.profiles;
-                            if (data.profiles.length === 0) alert("No profiles found.");
-                        } else {
-                            alert(data.message || "Failed to fetch profiles.");
-                        }
-                    } catch (e) {
-                        alert("Fetch failed: " + e.message);
-                    }
-                },
-
-                async fetchFoldersB() {
-                    const url = this.jobForm.config.url_b;
-                    const key = this.jobForm.config.key_b;
-                    const type = this.jobForm.type;
-                    if (!url || !key) {
-                        alert("Please enter Instance B URL and API Key first.");
-                        return;
-                    }
-                    try {
-                        const res = await fetch('/api/fetch-rootfolders', {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${this.token}` },
-                            body: JSON.stringify({ url, key, type, skip_ssl_verify: this.jobForm.config.skip_ssl_verify })
-                        });
-                        const data = await res.json();
-                        if (data.status === 'success') {
-                            this.foldersB = data.folders;
-                            if (data.folders.length === 0) alert("No root folders found.");
-                        } else {
-                            alert(data.message || "Failed to fetch folders.");
-                        }
-                    } catch (e) {
-                        alert("Fetch failed: " + e.message);
-                    }
-                },
+                fetchProfilesA() { this.fetchMeta('profiles', 'A'); },
+                fetchFoldersA() { this.fetchMeta('folders', 'A'); },
+                fetchProfilesB() { this.fetchMeta('profiles', 'B'); },
+                fetchFoldersB() { this.fetchMeta('folders', 'B'); },
 
                 async updateSettings() {
                     try {
@@ -912,11 +1040,11 @@
                             headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${this.token}` },
                             body: JSON.stringify(this.settingsForm)
                         });
-                        if (!res.ok) throw new Error("Failed");
-                        this.settingsStatus = "Credentials updated.";
+                        if (!res.ok) throw new Error("Update rejected by server");
+                        this.settingsStatus = "Credentials successfully rotated.";
                         this.settingsSuccess = true;
                     } catch (e) {
-                        this.settingsStatus = "Error updating credentials.";
+                        this.settingsStatus = "Critical: Authentication update failed.";
                         this.settingsSuccess = false;
                     }
                 },
@@ -928,67 +1056,89 @@
                             headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${this.token}` },
                             body: JSON.stringify(this.portForm)
                         });
-                        if (!res.ok) throw new Error("Failed");
-                        this.settingsStatus = "Port updated. Please restart server.";
+                        if (!res.ok) throw new Error("Port update failed");
+                        this.settingsStatus = "Port mapped. Restart required to apply changes.";
                         this.settingsSuccess = true;
                     } catch (e) {
-                        this.settingsStatus = "Error updating port.";
+                        this.settingsStatus = "Error: System could not update port mapping.";
                         this.settingsSuccess = false;
                     }
                 },
 
+                async restartService() {
+                    if (!confirm("Initiate system restart? Active syncs will be interrupted.")) return;
+                    try {
+                        await fetch('/api/restart', { method: 'POST', headers: { 'Authorization': `Bearer ${this.token}` } });
+                        alert("Restart signal sent. Dashboard will reconnect in 10s.");
+                        setTimeout(() => location.reload(), 10000);
+                    } catch (e) { alert("Restart failed."); }
+                },
+
+                async shutdownService() {
+                    if (!confirm("WARNING: Terminal shutdown will stop all services. Manual intervention required to restart.")) return;
+                    try {
+                        await fetch('/api/shutdown', { method: 'POST', headers: { 'Authorization': `Bearer ${this.token}` } });
+                        alert("System offline.");
+                    } catch (e) { alert("Shutdown failed."); }
+                },
+
                 async updateSyncarr() {
                     this.updateStatus = 'updating';
-                    this.updateMessage = 'Copying files from source...';
-
+                    this.updateMessage = 'Synchronizing with remote source repository...';
                     try {
-                        const res = await fetch('/api/update', {
-                            method: 'POST',
-                            headers: { 'Authorization': `Bearer ${this.token}` }
-                        });
+                        const res = await fetch('/api/update', { method: 'POST', headers: { 'Authorization': `Bearer ${this.token}` } });
                         const data = await res.json();
-
                         if (data.status === 'success' || data.status === 'partial') {
                             this.updateStatus = data.status;
-                            this.updateMessage = data.message + ' Restarting service...';
-
-                            // Trigger restart
-                            await fetch('/api/restart', {
-                                method: 'POST',
-                                headers: { 'Authorization': `Bearer ${this.token}` }
-                            });
-
-                            // Wait and reload
-                            this.updateMessage = 'Restarting... Page will refresh in 5 seconds.';
-                            setTimeout(() => {
-                                this.updateMessage = 'Refreshing page...';
-                                setTimeout(() => location.reload(), 1000);
-                            }, 5000);
+                            this.updateMessage = data.message + ' Applying changes and restarting...';
+                            await fetch('/api/restart', { method: 'POST', headers: { 'Authorization': `Bearer ${this.token}` } });
+                            setTimeout(() => location.reload(), 8000);
                         } else {
                             this.updateStatus = 'error';
-                            this.updateMessage = data.message || 'Update failed';
+                            this.updateMessage = data.message || 'Source synchronization failed.';
                         }
                     } catch (e) {
                         this.updateStatus = 'error';
-                        this.updateMessage = 'Error: ' + e.message;
+                        this.updateMessage = 'Network error during update.';
                     }
-                },
+                }
+            }
+        }
+    </script>
+</body>
 
-                connectLogs() {
-                    if (this.socket) return;
-                    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-                    this.socket = new WebSocket(`${protocol}//${window.location.host}/ws/logs`);
-                    this.socket.onmessage = (event) => {
-                        this.logs.push({ id: this.logIdCounter++, text: event.data });
-                        this.$nextTick(() => {
-                            const container = document.getElementById('log-container');
-                            if (container) container.scrollTop = container.scrollHeight;
-                        });
-                    };
-                },
+</html>his.updateStatus = 'error';
+                            this.updateMessage = data.message || 'Source synchronization failed.';
+                        }
+                    } catch (e) {
+                        this.updateStatus = 'error';
+                        this.updateMessage = 'Network error during update.';
+                    }
+                }
+            }
+        }
+    </script>
+</body>
 
-                clearLogs() {
-                    this.logs = [];
+</html>;
+                        }
+                    } catch (e) {
+                        this.updateStatus = 'error';
+                        this.updateMessage = 'Network error during update.';
+                    }
+                }
+            }
+        }
+    </script>
+</body>
+
+</html>his.updateStatus = 'error';
+                            this.updateMessage = data.message || 'Source synchronization failed.';
+                        }
+                    } catch (e) {
+                        this.updateStatus = 'error';
+                        this.updateMessage = 'Network error during update.';
+                    }
                 }
             }
         }

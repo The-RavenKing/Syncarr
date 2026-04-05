@@ -18,7 +18,8 @@ def load_gui_config():
     return {
         "port": 8000,
         "auth_users": {"admin": "admin"},
-        "secret_key": "syncarr_secret_key_change_me"
+        "secret_key": "syncarr_secret_key_change_me",
+        "auth_enabled": True
     }
 
 def save_gui_config(config):
@@ -30,7 +31,7 @@ SECRET_KEY = gui_config.get("secret_key", "syncarr_secret_key_change_me")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 300
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token", auto_error=False)
 
 class Token(BaseModel):
     access_token: str
@@ -42,6 +43,7 @@ class TokenData(BaseModel):
 class UserUpdate(BaseModel):
     username: str
     password: str
+    auth_enabled: Optional[bool] = True
 
 def create_access_token(data: dict, expires_delta: Optional[timedelta] = None):
     to_encode = data.copy()
@@ -54,11 +56,18 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None):
     return encoded_jwt
 
 async def get_current_user(token: str = Depends(oauth2_scheme)):
+    config = load_gui_config()
+    if not config.get("auth_enabled", True):
+        return TokenData(username="admin_bypass")
+
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Could not validate credentials",
         headers={"WWW-Authenticate": "Bearer"},
     )
+    if not token:
+        raise credentials_exception
+
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         username: str = payload.get("sub")
@@ -72,6 +81,12 @@ async def get_current_user(token: str = Depends(oauth2_scheme)):
 @router.post("/token", response_model=Token)
 async def login_for_access_token(form_data: OAuth2PasswordRequestForm = Depends()):
     gui_config = load_gui_config() # Reload to get latest
+    if not gui_config.get("auth_enabled", True):
+        # Even if disabled, we can return a dummy token if the frontend asks for it, 
+        # but the frontend should handle tokenless state.
+        access_token = create_access_token(data={"sub": "admin_bypass"})
+        return {"access_token": access_token, "token_type": "bearer"}
+
     users = gui_config.get("auth_users", {})
     
     user_password = users.get(form_data.username)
@@ -91,25 +106,28 @@ async def login_for_access_token(form_data: OAuth2PasswordRequestForm = Depends(
 async def read_users_me(current_user: TokenData = Depends(get_current_user)):
     return current_user
 
+@router.get("/api/auth/status")
+async def get_auth_status():
+    config = load_gui_config()
+    return {"auth_enabled": config.get("auth_enabled", True)}
+
 @router.post("/api/auth/update")
 async def update_auth(user_data: UserUpdate, current_user: TokenData = Depends(get_current_user)):
     config = load_gui_config()
-    users = config.get("auth_users", {})
     
-    if current_user.username in users:
+    if user_data.auth_enabled is not None:
+        config["auth_enabled"] = user_data.auth_enabled
+
+    users = config.get("auth_users", {})
+    if current_user.username and current_user.username != "admin_bypass" and current_user.username in users:
         del users[current_user.username]
         
     users[user_data.username] = user_data.password
     config["auth_users"] = users
     
-    # Check if port was passed? 
-    # The model UserUpdate only has username/password.
-    # We should update the model or just handle it if we change the model.
-    # Let's keep it simple for now, but user asked for port update in UI.
-    # We should add a separate endpoint or extend this one.
-    
     save_gui_config(config)
-    return {"status": "success", "message": "Credentials updated"}
+    return {"status": "success", "message": "Credentials and security settings updated"}
+
 
 class PortUpdate(BaseModel):
     port: int

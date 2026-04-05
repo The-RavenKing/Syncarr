@@ -2,29 +2,21 @@
 __pycache__/
 *.py[cod]
 *$py.class
-*.so
-.Python
-env/
 venv/
-.venv/
-ENV/
+.env
 
-# IDE
-.vscode/
-.idea/
-*.swp
-*.swo
-
-# Logs
-*.log
-
-# Config files with sensitive data (user should copy from examples)
+# Syncarr specific
 gui_config.json
 jobs.json
+logs/
+*.log
+startup.log
+nohup.out
 
-# OS
-.DS_Store
+# IDEs
+.vscode/
+.idea/
+
+# Windows
 Thumbs.db
-
-# Syncarr source config (if using config file method)
-syncarr_source/config.conf
+desktop.ini

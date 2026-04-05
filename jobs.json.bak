@@ -1,0 +1,48 @@
+[
+    {
+        "id": "57237fd7-a9e8-4399-a084-3dfa118cdddf",
+        "name": "Sonarr",
+        "type": "sonarr",
+        "interval_minutes": 60,
+        "config": {
+            "url_a": "192.168.1.77:8989",
+            "key_a": "381e3076493a408f8e90c0a3fe25116e",
+            "url_b": "https://arikitty13.skyron.usbx.me/sonarr/",
+            "key_b": "a73d7be8765e40bfaef90e03acd564e5",
+            "profile_b": "HD - 720p/1080p",
+            "path_b": "/home/arikitty13/media/TV Shows",
+            "profile_a": "",
+            "path_a": "",
+            "bidirectional": false,
+            "debug_logging": false,
+            "skip_ssl_verify": true,
+            "sync_missing": true,
+            "unmonitor_if_downloaded": true
+        },
+        "last_run": "2026-02-14 18:55:59",
+        "status": "Idle"
+    },
+    {
+        "id": "802e436a-2e55-4c26-9550-6ba96667ba4f",
+        "name": "Radarr",
+        "type": "radarr",
+        "interval_minutes": 60,
+        "config": {
+            "url_a": "192.168.1.77:7879",
+            "key_a": "082125d659b6481e84a0ccde9f886bae",
+            "url_b": "https://arikitty13.skyron.usbx.me/radarr/",
+            "key_b": "b812aacc1b9a46788aeb6b3af0587d77",
+            "profile_b": "HD - 720p/1080p",
+            "path_b": "/home/arikitty13/media/Movies",
+            "profile_a": "",
+            "path_a": "",
+            "bidirectional": false,
+            "debug_logging": false,
+            "skip_ssl_verify": true,
+            "sync_missing": true,
+            "unmonitor_if_downloaded": true
+        },
+        "last_run": "2026-02-14 18:57:46",
+        "status": "Idle"
+    }
+]
