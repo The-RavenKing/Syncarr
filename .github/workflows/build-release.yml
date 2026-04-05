@@ -1,0 +1,82 @@
+name: Build and Release Syncarr
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+        
+    - name: Install dependencies
+      run: |
+        pip install -r requirements_gui.txt -r syncarr_source/requirements.txt
+        pip install pyinstaller
+        
+    - name: Build Windows Executable
+      run: |
+        pyinstaller --onefile --windowed --add-data "static;static" --add-data "Syncarr_logo.png;." --icon="static/favicon.png" --name "Syncarr-Windows" web_app.py
+        
+    - name: Upload Windows Artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: syncarr-windows
+        path: dist/Syncarr-Windows.exe
+
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+        
+    - name: Install dependencies
+      run: |
+        pip install -r requirements_gui.txt -r syncarr_source/requirements.txt
+        pip install pyinstaller
+        
+    - name: Build Linux Binary
+      run: |
+        pyinstaller --onefile --add-data "static:static" --add-data "Syncarr_logo.png:." --name "Syncarr-Linux" web_app.py
+        
+    - name: Upload Linux Artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: syncarr-linux
+        path: dist/Syncarr-Linux
+
+  create-release:
+    needs: [build-windows, build-linux]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+    - name: Download Windows Artifact
+      uses: actions/download-artifact@v4
+      with:
+        name: syncarr-windows
+        
+    - name: Download Linux Artifact
+      uses: actions/download-artifact@v4
+      with:
+        name: syncarr-linux
+
+    - name: Create GitHub Release
+      uses: softprops/action-gh-release@v1
+      with:
+        files: |
+          Syncarr-Windows.exe
+          Syncarr-Linux
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
