@@ -1,24 +1,44 @@
-from fastapi import APIRouter, WebSocket, Depends
-from fastapi.websockets import WebSocketDisconnect
-from .auth import get_current_user
-import asyncio
-import subprocess
 import os
+import subprocess
+import sys
+
+from fastapi import APIRouter, Depends, WebSocket
+from fastapi.websockets import WebSocketDisconnect
+import jwt
+
+from .auth import ALGORITHM, TokenData, get_current_user, get_secret_key, load_gui_config
 
 router = APIRouter()
 
+
+def is_websocket_authorized(websocket: WebSocket) -> bool:
+    config = load_gui_config()
+    if not config.get("auth_enabled", True):
+        return True
+
+    token = websocket.query_params.get("token")
+    if not token:
+        return False
+
+    try:
+        payload = jwt.decode(token, get_secret_key(), algorithms=[ALGORITHM])
+    except jwt.PyJWTError:
+        return False
+
+    return bool(payload.get("sub"))
+
+
 @router.websocket("/ws/logs")
 async def websocket_endpoint(websocket: WebSocket):
+    if not is_websocket_authorized(websocket):
+        await websocket.close(code=1008)
+        return
+
     await websocket.accept()
     process = None
     try:
-        # Command to run Syncarr
-        # Assuming we run it from the root directory where `install_gui.py` is, 
-        # and syncarr source is in `syncarr_source`
-        # index.py is in `syncarr_source/index.py`
-        
         cwd = "syncarr_source"
-        cmd = ["python", "index.py"]
+        cmd = [sys.executable, "index.py"]
         
         if not os.path.exists(os.path.join(cwd, "index.py")):
              await websocket.send_text(f"Error: index.py not found in {cwd}")
@@ -55,10 +75,5 @@ async def websocket_endpoint(websocket: WebSocket):
             process.terminate()
 
 @router.post("/api/run")
-async def run_sync_trigger(current_user: dict = Depends(get_current_user)):
-    # This might be redundant if the websocket handles the execution and viewing
-    # But usually a REST endpoint is good for triggering if we want background 
-    # execution without viewing. 
-    # For this specific task "executed the command ... and captures the output",
-    # the websocket approach is better for "Log Viewer".
+async def run_sync_trigger(current_user: TokenData = Depends(get_current_user)):
     return {"message": "Use the WebSocket connection to run and view logs."}

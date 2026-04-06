@@ -16,6 +16,8 @@ if [ ! -f "gui_config.json" ]; then
 fi
 
 # Run silently
-nohup ./venv/bin/python3 web_app.py > /dev/null 2>&1 &
+mkdir -p logs
+nohup ./venv/bin/python3 web_app.py >> logs/service_stdout.log 2>> logs/service_stderr.log &
+echo $! > syncarr.pid
 echo "Syncarr is starting in the background..."
 echo "Check logs/ folder for application details."

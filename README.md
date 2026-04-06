@@ -16,20 +16,20 @@ Syncarr is a modern web-based orchestrator designed to synchronize media instanc
 ### 🐧 Linux
 1. Clone the repository: `git clone https://github.com/[YOUR_USERNAME]/Syncarr.git`
 2. Run the background script: `./run_background.sh`
-3. Access the web interface at `http://your-ip:8080`.
+3. Access the web interface at `http://your-ip:28245`.
 
 ### 🪟 Windows
 1. Clone or download the repository.
 2. Open PowerShell as Administrator.
 3. Run the service manager: `.\service_manager.ps1 install`
-4. Access the web interface at `http://localhost:8080`.
+4. Access the web interface at `http://localhost:28245`.
 
 ## ⚙️ Configuration
-The default credentials are:
-- **Username:** `admin`
-- **Password:** `admin`
+On first run, Syncarr generates:
+- A random JWT signing secret
+- A one-time admin password for the `admin` account
 
-You can change these in the **Settings** tab. If you're using external authentication (e.g., Authelia), you can disable built-in auth to skip the login screen.
+The generated bootstrap credentials are written to `initial_admin_credentials.txt`. Sign in with those credentials, then rotate them from the **Settings** tab. If you're using external authentication (e.g., Authelia), you can disable built-in auth to skip the login screen.
 
 ## 🤝 Support
 If you enjoy using Syncarr and would like to support its development, you can buy me a coffee:

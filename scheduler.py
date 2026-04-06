@@ -1,23 +1,21 @@
-import asyncio
-import json
 import os
 import subprocess
-import time
 import threading
+import time
 from datetime import datetime, timedelta
 
-JOBS_FILE = "jobs.json"
-POLL_INTERVAL = 30 # Check every 30 seconds
+POLL_INTERVAL = 30
 LOGS_DIR = "logs"
 MAX_LOGS_PER_TYPE = 5
 
-running_jobs = {} # track running processes if needed, or just lock
+running_jobs = set()
+running_jobs_lock = threading.Lock()
 
-from utils.config_manager import load_jobs, save_jobs, update_job_status
+from utils.config_manager import load_jobs, update_job_status
 
 
-job_logs = {} # In-memory log buffer: {job_id: [lines]}
-job_progress = {}  # In-memory progress tracker: {job_id: {current, total, phase, percent}}
+job_logs = {}
+job_progress = {}
 
 def get_job_logs(job_id):
     return job_logs.get(job_id, [])
@@ -25,24 +23,49 @@ def get_job_logs(job_id):
 def get_job_progress(job_id):
     return job_progress.get(job_id, None)
 
+
+def is_job_running(job_id):
+    with running_jobs_lock:
+        return job_id in running_jobs
+
+
+def _mark_job_running(job_id):
+    with running_jobs_lock:
+        if job_id in running_jobs:
+            return False
+        running_jobs.add(job_id)
+        return True
+
+
+def _mark_job_complete(job_id):
+    with running_jobs_lock:
+        running_jobs.discard(job_id)
+
+
+def start_job(job, *, daemon=True):
+    if not _mark_job_running(job["id"]):
+        return False
+
+    thread = threading.Thread(target=run_job, args=(job,), daemon=daemon)
+    thread.start()
+    return True
+
 def ensure_logs_dir():
     """Create logs directory if it doesn't exist"""
     if not os.path.exists(LOGS_DIR):
         os.makedirs(LOGS_DIR)
 
 def cleanup_old_logs(job_type):
-    """Keep only the last MAX_LOGS_PER_TYPE log files for a given job type"""
     ensure_logs_dir()
     prefix = f"{job_type.lower()}_"
     log_files = [f for f in os.listdir(LOGS_DIR) if f.startswith(prefix) and f.endswith('.log')]
-    log_files.sort(reverse=True)  # Newest first (timestamp in filename)
+    log_files.sort(reverse=True)
     
-    # Remove old files beyond the limit
     for old_file in log_files[MAX_LOGS_PER_TYPE:]:
         try:
             os.remove(os.path.join(LOGS_DIR, old_file))
-        except:
-            pass
+        except OSError:
+            continue
 
 def run_job(job):
     print(f"Starting job: {job['name']}")
@@ -65,7 +88,6 @@ def run_job(job):
     def log(msg):
         timestamp = datetime.now().strftime("%H:%M:%S")
         
-        # Check for progress markers
         if msg.startswith("SYNCARR_PROGRESS:"):
             try:
                 parts = msg.split(":")
@@ -80,46 +102,40 @@ def run_job(job):
                     'phase': phase,
                     'percent': percent
                 }
-            except:
+            except (IndexError, ValueError):
                 pass
-            return  # Don't log progress markers to the log file
+            return
         
         line = f"[{timestamp}] {msg}"
-        print(f"[Job {job['name']}] {msg}") # Console
+        print(f"[Job {job['name']}] {msg}")
         job_logs[job['id']].append(line)
-        # Write to log file
         log_file.write(line + "\n")
         log_file.flush()
 
     try:
-        # Construct ENV vars for Syncarr script
         env = os.environ.copy()
         env["IS_IN_DOCKER"] = "1"
-        env["SYNC_INTERVAL_SECONDS"] = "0" # Run once
+        env["SYNC_INTERVAL_SECONDS"] = "0"
         
-        type_upper = job['type'].upper() # RADARR, SONARR
+        type_upper = job['type'].upper()
         
         config = job['config']
         
-        # Bidirectional Sync
         if config.get('bidirectional'):
             env["SYNCARR_BIDIRECTIONAL_SYNC"] = "1"
         else:
             env["SYNCARR_BIDIRECTIONAL_SYNC"] = "0"
             
-        # Debug Logging
         if config.get('debug_logging'):
-            env["LOG_LEVEL"] = "10" # DEBUG
+            env["LOG_LEVEL"] = "10"
         else:
-            env["LOG_LEVEL"] = "20" # INFO
+            env["LOG_LEVEL"] = "20"
             
-        # Skip Missing Files (default: skip movies without files)
         if config.get('sync_missing', False):
-            env["SYNCARR_SKIP_MISSING"] = "0"  # Don't skip - sync all movies
+            env["SYNCARR_SKIP_MISSING"] = "0"
         else:
-            env["SYNCARR_SKIP_MISSING"] = "1"  # Skip movies without files
+            env["SYNCARR_SKIP_MISSING"] = "1"
         
-        # Sync Download Status (unmonitor if source has file, re-monitor if not)
         if config.get('unmonitor_if_downloaded', False):
             env["SYNCARR_UNMONITOR_IF_DOWNLOADED"] = "1"
         else:
@@ -181,15 +197,14 @@ def run_job(job):
         update_job_status(job['id'], "Error")
     
     finally:
-        # Close log file and cleanup old logs
         try:
             log_file.close()
-        except:
+        except OSError:
             pass
         cleanup_old_logs(job_type)
-        # Clear progress
         if job['id'] in job_progress:
             del job_progress[job['id']]
+        _mark_job_complete(job['id'])
 
 def scheduler_loop():
     print("Scheduler started.")
@@ -199,13 +214,12 @@ def scheduler_loop():
             now = datetime.now()
             
             for job in jobs:
-                # Check eligibility
                 last_run_str = job.get('last_run')
                 interval = job.get('interval_minutes', 60)
                 
                 should_run = False
                 if last_run_str == "Never" or not last_run_str:
-                     should_run = True # Auto-run new jobs immediately
+                     should_run = True
                 else:
                     try:
                         last_run = datetime.strptime(last_run_str, "%Y-%m-%d %H:%M:%S")
@@ -215,9 +229,8 @@ def scheduler_loop():
                     except ValueError:
                         pass 
                 
-                if should_run:
-                   t = threading.Thread(target=run_job, args=(job,))
-                   t.start()
+                if should_run and not is_job_running(job['id']) and job.get('status') != "Running":
+                    start_job(job)
                    
         except Exception as e:
             print(f"Scheduler error: {e}")

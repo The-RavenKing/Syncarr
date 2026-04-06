@@ -7,11 +7,15 @@ venv/
 
 # Syncarr specific
 gui_config.json
+initial_admin_credentials.txt
+admin_action_status.json
 jobs.json
+syncarr.pid
 logs/
 *.log
 startup.log
 nohup.out
+release/
 
 # IDEs
 .vscode/
